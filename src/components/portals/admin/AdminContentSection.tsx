@@ -2,12 +2,16 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { Trash2 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch } from "@/lib/api";
 import { FileUploader } from "@/components/shared/FileUploader";
+import { useConfirm } from "@/components/shared/ConfirmDialog";
 
 export function AdminSettingsSection() {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
+  const ar = lang === "ar";
+  const confirm = useConfirm();
   const [schoolName, setSchoolName] = useState("");
   const [schoolNameEn, setSchoolNameEn] = useState("");
   const [logoUrl, setLogoUrl] = useState("");
@@ -57,6 +61,27 @@ export function AdminSettingsSection() {
     }
   }
 
+  // حذف اللوجو فوراً (من غير ما تحتاج تدوس حفظ)، وباقي الحقول متتأثرش
+  async function removeLogo() {
+    const ok = await confirm({
+      message: ar ? "هتحذف لوجو المدرسة. متأكد؟" : "Remove the school logo?",
+      subject: ar ? "لوجو المدرسة" : "School logo",
+    });
+    if (!ok) return;
+    setError(null);
+    setSuccess(null);
+    try {
+      await apiFetch("/api/admin/settings", {
+        method: "PATCH",
+        body: JSON.stringify({ logoUrl: null }),
+      });
+      setLogoUrl("");
+      setSuccess(ar ? "تم حذف اللوجو." : "Logo removed.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t.common.errorGeneric);
+    }
+  }
+
   return (
     <div className="panel-card" style={{ maxWidth: 680 }}>
       <h2 className="panel-title" style={{ marginBottom: "1rem" }}>{t.admin.nav.settings}</h2>
@@ -77,6 +102,11 @@ export function AdminSettingsSection() {
           <div style={{ display: "flex", gap: "0.75rem", alignItems: "center", flexWrap: "wrap", marginBottom: "0.5rem" }}>
             <FileUploader kind="image" accept="image/*" onUploaded={(res) => setLogoUrl(res.url)} />
             {logoUrl && <img src={logoUrl} alt="School Logo" width={42} height={42} style={{ borderRadius: 10, objectFit: "cover" }} />}
+            {logoUrl && (
+              <button type="button" className="btn-danger-soft" onClick={removeLogo}>
+                <Trash2 size={14} /> {ar ? "حذف اللوجو" : "Remove logo"}
+              </button>
+            )}
           </div>
           <input type="text" className="form-input" value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} />
         </div>
