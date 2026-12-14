@@ -24,8 +24,8 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
-  // camera=(self) is required for the bus supervisor QR scanner
-  { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=()" },
+  // camera=(self) للـ QR scanner بتاع مشرف الباص، و geolocation=(self) عشان تحديد موقع الجهاز وقت الدخول
+  { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(self), payment=()" },
 ];
 
 const nextConfig: NextConfig = {

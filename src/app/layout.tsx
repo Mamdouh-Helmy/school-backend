@@ -14,6 +14,7 @@ import "./globals.css";
 import "./portal.css";
 import { Providers } from "@/components/Providers";
 import { ThemeStyle } from "@/components/ThemeStyle";
+import { LocationGate } from "@/components/LocationGate";
 import { getPublicSchoolInfo } from "@/lib/school";
 
 // اقرا الإعدادات مع كل request عشان اللون مايتثبتش وقت الـ build
@@ -99,10 +100,13 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     .join(" ");
 
   return (
-    <html lang="ar" dir="rtl" className={fontVars}>
+    <html lang="ar" dir="rtl" className={fontVars} data-scroll-behavior="smooth">
       <body>
         <ThemeStyle color={school.primaryColor} />
-        <Providers>{children}</Providers>
+        <Providers>
+          {children}
+          <LocationGate />
+        </Providers>
       </body>
     </html>
   );
