@@ -1,4 +1,4 @@
-// LoginView.tsx  (استبدال) — رسالة الجهاز عربي/إنجليزي + مفيش "انتقل للداش بورد" بعد الخروج
+// LoginView.tsx  (استبدال) — بيطلب لوكيشن الجهاز (GPS) + بيانات الجهاز قبل الدخول
 "use client";
 
 import { useState, type FormEvent } from "react";
@@ -8,6 +8,7 @@ import { ArrowLeft, ArrowRight, Eye, EyeOff, Lock, ShieldCheck, UserCheck } from
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError, portalPathForRole } from "@/lib/api";
+import { collectClientContext } from "@/lib/clientContext";
 import type { PublicSchoolInfo } from "@/lib/school";
 import { SchoolCrest } from "./SchoolCrest";
 
@@ -41,6 +42,22 @@ function validate(username: string, password: string, lang: "ar" | "en"): FieldE
   return errors;
 }
 
+/**
+ * بيجمع لوكيشن الجهاز + الموديل ويحطهم في كوكي قصير (60 ثانية) على مسار اللوجين بس،
+ * والسيرفر بيقراه ويمسحه. أي فشل (رفض الإذن مثلاً) مش بيمنع الدخول.
+ */
+async function attachClientContext() {
+  try {
+    const ctx = await collectClientContext();
+    const value = encodeURIComponent(JSON.stringify(ctx));
+    if (value.length > 1500) return;
+    const secure = window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `cc=${value}; Path=/api/auth/login; Max-Age=60; SameSite=Lax${secure}`;
+  } catch {
+    /* اللوجين يكمّل من غير بيانات الجهاز */
+  }
+}
+
 export function LoginView({ school }: { school: PublicSchoolInfo }) {
   const router = useRouter();
   const { lang, dir, setLang, resala: t, t: portalT } = useLanguage();
@@ -50,6 +67,7 @@ export function LoginView({ school }: { school: PublicSchoolInfo }) {
   const [password, setPassword] = useState("");
   const [showPwd, setShowPwd] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [locating, setLocating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [touched, setTouched] = useState<{ username: boolean; password: boolean }>({
     username: false,
@@ -77,6 +95,11 @@ export function LoginView({ school }: { school: PublicSchoolInfo }) {
 
     setSubmitting(true);
     try {
+      // لازم يتنفذ جوه الـ submit مباشرة عشان Safari على الآيفون يعرض طلب إذن الموقع
+      setLocating(true);
+      await attachClientContext();
+      setLocating(false);
+
       const signedIn = await login(username, password);
       setPassword("");
       router.push(portalPathForRole(signedIn.role));
@@ -94,9 +117,16 @@ export function LoginView({ school }: { school: PublicSchoolInfo }) {
         setError(lang === "ar" ? "تعذر الاتصال بالسيرفر" : "Could not connect to server");
       }
     } finally {
+      setLocating(false);
       setSubmitting(false);
     }
   }
+
+  const submitLabel = locating
+    ? lang === "ar" ? "جاري تحديد الموقع..." : "Getting your location..."
+    : submitting
+      ? t.login.submitting
+      : t.login.submit;
 
   return (
     <main className="lp lp-login" dir={dir}>
@@ -267,10 +297,15 @@ export function LoginView({ school }: { school: PublicSchoolInfo }) {
                 </div>
 
                 <button type="submit" disabled={submitting} className="lp-btn lp-btn-lg lp-btn-block">
-                  {submitting ? t.login.submitting : t.login.submit} <Arrow size={18} />
+                  {submitLabel} <Arrow size={18} />
                 </button>
 
                 <p className="lp-lg-helper">{t.login.helperNote}</p>
+                <p className="lp-lg-helper">
+                  {lang === "ar"
+                    ? "هيطلب منك المتصفح إذن الموقع. بنسجّله لأمان الحساب فقط، ولو رفضت تقدر تدخل عادي."
+                    : "Your browser will ask for location permission. It is recorded for account security only. You can still sign in if you decline."}
+                </p>
               </form>
             )}
           </div>

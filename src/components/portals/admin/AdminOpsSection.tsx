@@ -1,5 +1,5 @@
 // admin/AdminOpsSection.tsx  (استبدال)
-// الجديد: حذف سجل حضور + فلاتر وصفحات، PDF للنتيجة، أجهزة مرتبطة بتفاصيل حقيقية، سجل عمليات مفهوم
+// الجديد: حذف سجل حضور + فلاتر وصفحات، PDF للنتيجة، أجهزة مرتبطة بتفاصيل حقيقية (موديل + GPS)، سجل عمليات مفهوم
 "use client";
 
 import { Fragment, useEffect, useState, useCallback, type FormEvent } from "react";
@@ -842,8 +842,10 @@ export function AdminNotesSection() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Devices (بيانات حقيقية: الطالب، الجهاز، IP، الموقع، آخر دخول)        */
+/* Devices (الطالب، الجهاز + الموديل، IP، لوكيشن GPS/تقريبي، آخر دخول)   */
 /* ------------------------------------------------------------------ */
+
+type GeoSource = "gps" | "header" | "ip" | "none";
 
 interface DeviceItem {
   _id: string;
@@ -851,21 +853,89 @@ interface DeviceItem {
   boundAt: string;
   revokedAt?: string;
   userAgent?: string;
+
+  // الجهاز
+  deviceModel?: string;
+  deviceModelApprox?: boolean;
+  screen?: string;
+
+  // مكان الربط
   ip?: string;
   country?: string;
   city?: string;
   region?: string;
+  lat?: number;
+  lng?: number;
+  accuracy?: number;
+  geoSource?: GeoSource;
+
+  // آخر دخول
   lastLoginAt?: string;
   lastIp?: string;
   lastCountry?: string;
   lastCity?: string;
+  lastRegion?: string;
+  lastLat?: number;
+  lastLng?: number;
+  lastAccuracy?: number;
+  lastGeoSource?: GeoSource;
   loginCount?: number;
+
   user?: { _id: string; name: string; username: string };
   revokedBy?: { name: string } | null;
   student?: { studentCode: string; fullName: string; guardianName?: string; guardianPhone?: string; schoolClass?: { name: string; grade: string } } | null;
 }
 
 const DEV_LIMIT = 20;
+
+/** سطر اللوكيشن: المدينة + رابط الخريطة (لو فيه إحداثيات) + بادج الدقة */
+function LocationLine({
+  city, country, lat, lng, accuracy, source, ar,
+}: {
+  city?: string;
+  country?: string;
+  lat?: number;
+  lng?: number;
+  accuracy?: number;
+  source?: GeoSource;
+  ar: boolean;
+}) {
+  const label = place(city, country);
+  const hasCoords = lat != null && lng != null;
+
+  if (!label && !hasCoords) {
+    return <div style={{ color: "var(--muted)" }}>{ar ? "الموقع غير متاح" : "Location unavailable"}</div>;
+  }
+
+  const precise = source === "gps";
+  return (
+    <div style={{ color: "var(--muted)", display: "flex", gap: 4, alignItems: "center", flexWrap: "wrap" }}>
+      <MapPin size={12} />
+      <span>{label || (ar ? "إحداثيات فقط" : "Coordinates only")}</span>
+      {hasCoords && (
+        <a
+          href={`https://www.google.com/maps?q=${lat},${lng}`}
+          target="_blank"
+          rel="noreferrer"
+          style={{ color: "var(--blue)", fontWeight: 700 }}
+        >
+          {ar ? "الخريطة" : "Map"}
+          {accuracy ? ` (±${accuracy}m)` : ""}
+        </a>
+      )}
+      <span
+        className={`badge ${precise ? "badge-green" : "badge-amber"}`}
+        title={
+          precise
+            ? ar ? "مصدرها GPS / واي فاي الجهاز" : "From the device GPS / Wi-Fi"
+            : ar ? "مبنية على الـ IP (ممكن تكون موقع شركة الاتصالات)" : "Derived from the IP (may be the carrier's location)"
+        }
+      >
+        {precise ? (ar ? "دقيق (GPS)" : "Precise (GPS)") : ar ? "تقريبي (IP)" : "Approx (IP)"}
+      </span>
+    </div>
+  );
+}
 
 export function AdminDevicesSection() {
   const { lang, t } = useLanguage();
@@ -974,8 +1044,13 @@ export function AdminDevicesSection() {
               )}
               {devices.map((d) => {
                 const info = parseUserAgent(d.userAgent);
-                const bindLoc = place(d.city, d.country);
-                const lastLoc = place(d.lastCity, d.lastCountry);
+                // الموديل المخزّن (Client Hints على أندرويد / تخمين من الشاشة على آيفون) أدق من الـ User-Agent
+                const model = d.deviceModel ?? info.model;
+                const approx = d.deviceModel ? d.deviceModelApprox : info.modelApprox;
+                const fallbackName =
+                  info.type === "desktop" ? (ar ? "كمبيوتر" : "Desktop")
+                  : info.type === "tablet" ? (ar ? "تابلت" : "Tablet")
+                  : ar ? "موبايل" : "Mobile";
                 return (
                   <tr key={d._id}>
                     <td>
@@ -996,7 +1071,11 @@ export function AdminDevicesSection() {
                       <div style={{ display: "flex", gap: "0.45rem", alignItems: "flex-start" }}>
                         <DevIcon type={info.type} />
                         <div style={{ fontSize: "0.82rem" }}>
-                          <strong>{info.model ?? (info.type === "desktop" ? (ar ? "كمبيوتر" : "Desktop") : info.type === "tablet" ? (ar ? "تابلت" : "Tablet") : ar ? "موبايل" : "Mobile")}</strong>
+                          <strong
+                            title={approx ? (ar ? "تخمين من أبعاد الشاشة (أبل مش بتبعت الموديل بالظبط)" : "Estimated from screen size (Apple doesn't expose the exact model)") : undefined}
+                          >
+                            {model ? `${model}${approx ? " ~" : ""}` : fallbackName}
+                          </strong>
                           <div style={{ color: "var(--muted)" }}>{info.browser}</div>
                           <div style={{ color: "var(--muted)" }}>{info.os}</div>
                         </div>
@@ -1004,18 +1083,30 @@ export function AdminDevicesSection() {
                     </td>
                     <td style={{ fontSize: "0.82rem" }}>
                       <div dir="ltr" style={{ textAlign: ar ? "right" : "left" }}>{d.ip || "—"}</div>
-                      {bindLoc ? (
-                        <div style={{ color: "var(--muted)", display: "flex", gap: 4, alignItems: "center" }}><MapPin size={12} /> {bindLoc}</div>
-                      ) : (
-                        <div style={{ color: "var(--muted)" }}>{ar ? "الموقع غير متاح" : "Location unavailable"}</div>
-                      )}
+                      <LocationLine
+                        city={d.city}
+                        country={d.country}
+                        lat={d.lat}
+                        lng={d.lng}
+                        accuracy={d.accuracy}
+                        source={d.geoSource}
+                        ar={ar}
+                      />
                     </td>
                     <td style={{ fontSize: "0.82rem" }}>
                       {d.lastLoginAt ? (
                         <>
                           <div>{formatDateTime(d.lastLoginAt, lang)}</div>
                           <div dir="ltr" style={{ color: "var(--muted)", textAlign: ar ? "right" : "left" }}>{d.lastIp || "—"}</div>
-                          {lastLoc && <div style={{ color: "var(--muted)" }}>{lastLoc}</div>}
+                          <LocationLine
+                            city={d.lastCity}
+                            country={d.lastCountry}
+                            lat={d.lastLat}
+                            lng={d.lastLng}
+                            accuracy={d.lastAccuracy}
+                            source={d.lastGeoSource}
+                            ar={ar}
+                          />
                           {!!d.loginCount && <small style={{ color: "var(--muted)" }}>{ar ? `${d.loginCount} مرة دخول` : `${d.loginCount} sign-ins`}</small>}
                         </>
                       ) : (
@@ -1047,8 +1138,8 @@ export function AdminDevicesSection() {
         <Pager page={page} total={total} limit={DEV_LIMIT} onPage={setPage} />
         <p style={{ margin: "0.75rem 0 0", fontSize: "0.74rem", color: "var(--muted)" }}>
           {ar
-            ? "الموقع تقريبي ومبني على عنوان الـ IP وقت الدخول (ممكن يكون موقع شركة الاتصالات). الأجهزة القديمة هتظهر بياناتها بعد أول دخول جديد."
-            : "Location is approximate and derived from the IP at sign-in time. Older bindings fill in after their next sign-in."}
+            ? "«دقيق (GPS)» = موقع الجهاز نفسه بعد موافقة المستخدم. «تقريبي (IP)» = مبني على عنوان الإنترنت وممكن يكون موقع شركة الاتصالات، وبيظهر لو المستخدم رفض إذن الموقع. موديل الآيفون تخمين من حجم الشاشة (~). الأجهزة القديمة هتظهر بياناتها بعد أول دخول جديد."
+            : "“Precise (GPS)” = the device's own location after the user's permission. “Approx (IP)” = derived from the IP (may be the carrier's location), used when permission is denied. iPhone models are estimated from screen size (~). Older bindings fill in after their next sign-in."}
         </p>
       </div>
     </div>

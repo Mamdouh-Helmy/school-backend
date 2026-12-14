@@ -1,4 +1,4 @@
-// src/models/people.ts  (استبدال) — الجديد: حقول IP والموقع وآخر دخول في Device
+// src/models/people.ts — Device: لوكيشن دقيق (GPS) + موديل الجهاز
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Schema } from "mongoose";
 import { defineModel, makeSchema } from "@/lib/model";
@@ -50,17 +50,31 @@ const deviceSchema = makeSchema(
     revokedAt: Date,
     revokedBy: { type: Schema.Types.ObjectId, ref: "User" },
 
-    // where the device was bound from (approximate location, derived from the IP)
+    // نوع الجهاز كما أبلغ عنه المتصفح (Client Hints على أندرويد / تخمين من الشاشة على آيفون)
+    deviceModel: String,
+    deviceModelApprox: Boolean,
+    screen: String, // "393x852@3"
+
+    // where the device was bound from
     ip: String,
     country: String,
     city: String,
     region: String,
+    lat: Number,
+    lng: Number,
+    accuracy: Number, // متر
+    geoSource: { type: String, enum: ["gps", "header", "ip", "none"] },
 
     // last successful sign-in from this device
     lastLoginAt: Date,
     lastIp: String,
     lastCountry: String,
     lastCity: String,
+    lastRegion: String,
+    lastLat: Number,
+    lastLng: Number,
+    lastAccuracy: Number,
+    lastGeoSource: { type: String, enum: ["gps", "header", "ip", "none"] },
     loginCount: { type: Number, default: 0 },
   },
   { timestamps: true }
