@@ -42,7 +42,8 @@ export const Student = defineModel("Student", studentSchema);
 
 const deviceSchema = makeSchema(
   {
-    user: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    // من غير index: true — الـ index بتاع user معرّف تحت (partial unique) وهو اللي بيغطي الاستعلامات
+    user: { type: Schema.Types.ObjectId, ref: "User", required: true },
     tokenHash: { type: String, required: true, index: true },
     userAgent: String,
     status: { type: String, enum: ["active", "revoked"], default: "active" },
