@@ -1,4 +1,6 @@
-// src/lib/userAgent.ts — يقرا الـ UA + Client Hints + أبعاد الشاشة (للآيفون)
+// src/lib/userAgent.ts — يقرا الـ UA + Client Hints + أبعاد الشاشة (للآيفون) + اسم الموديل التسويقي (أندرويد)
+import androidModels from "@/data/androidModels.json";
+
 export interface ClientDeviceHints {
   model?: string;
   platform?: string;
@@ -18,6 +20,21 @@ export interface DeviceInfo {
   modelApprox?: boolean;
   label: string;
 }
+
+/* ------------------------- Android: كود الموديل ← الاسم التسويقي ------------------------- */
+
+// القاعدة بتتولّد من CSV بتاع جوجل: node scripts/build-android-models.mjs supported_devices.csv
+const MODELS = androidModels as Record<string, string>;
+
+export function friendlyAndroidModel(code?: string): string | undefined {
+  if (!code) return undefined;
+  const c = code.trim();
+  if (!c) return undefined;
+  const name = MODELS[c.toUpperCase()];
+  return name && name.toLowerCase() !== c.toLowerCase() ? `${name} (${c})` : c;
+}
+
+/* ------------------------------- iPhone: تخمين من الشاشة ------------------------------- */
 
 // أبل بتخبّي الموديل. أبعاد الشاشة (points) + DPR بتحدد العيلة بس، مش الموديل بالظبط
 const IPHONES: Record<string, string> = {
@@ -43,6 +60,8 @@ function guessIphone(h?: ClientDeviceHints | null): string | undefined {
   return IPHONES[`${w}x${hh}@${Math.round(h.dpr)}`];
 }
 
+/* ---------------------------------------- main ---------------------------------------- */
+
 export function parseUserAgent(ua?: string | null, hints?: ClientDeviceHints | null): DeviceInfo {
   if (!ua) return { browser: "—", os: "—", type: "desktop", label: "—" };
 
@@ -65,7 +84,7 @@ export function parseUserAgent(ua?: string | null, hints?: ClientDeviceHints | n
     // كروم الحديث بيجمّد الـ UA (Android 10; K) فبنفضّل الـ Client Hints
     os = `Android ${hints?.platformVersion?.replace(/"/g, "").split(".")[0] || m[1]}`;
     const fromUa = ua.match(/Android [\d.]+; ([^;)]+)/)?.[1]?.replace(/ Build.*/, "").trim();
-    model = hints?.model?.trim() || (fromUa && fromUa !== "K" ? fromUa : undefined);
+    model = friendlyAndroidModel(hints?.model?.trim() || (fromUa && fromUa !== "K" ? fromUa : undefined));
   } else if ((m = ua.match(/iPhone OS ([\d_]+)/))) {
     os = `iOS ${m[1].replace(/_/g, ".")}`;
     const g = guessIphone(hints);
