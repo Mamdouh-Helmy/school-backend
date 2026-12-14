@@ -1,3 +1,4 @@
+//api/exams/[id] - PATCH, DELETE
 import { z } from "zod";
 import { route, body, ok, paramId, HttpError } from "@/lib/route";
 import { Exam, Result } from "@/models";
@@ -19,4 +20,31 @@ export const PATCH = route(["controller", "admin"], async (req, { user, params }
   await exam.save();
   await audit(user.id, "exam_updated", "Exam", exam._id, { before: { title: before.title, date: before.date, maxScore: before.maxScore }, after: data }, req);
   return ok({ exam });
+});
+
+// حذف امتحان اتضاف بالغلط. مسموح بس طول ما النتيجة لسه مش معتمدة.
+export const DELETE = route(["controller", "admin"], async (req, { user, params }) => {
+  const exam = await Exam.findById(paramId(params));
+  if (!exam) throw new HttpError(404, "الامتحان مش موجود");
+  if (exam.status === "approved") throw new HttpError(409, "الامتحان معتمد ومينفعش يتمسح", "RESULTS_LOCKED");
+
+  // أمان إضافي: لو في أي درجة معتمدة (حتى لو حالة الامتحان لسه open) نرفض
+  const approved = await Result.countDocuments({ exam: exam._id, status: "approved" });
+  if (approved) throw new HttpError(409, "فيه درجات معتمدة في الامتحان ده", "RESULTS_LOCKED");
+
+  const removed = await Result.deleteMany({ exam: exam._id });
+  await exam.deleteOne();
+
+  await audit(
+    user.id,
+    "exam_deleted",
+    "Exam",
+    exam._id,
+    {
+      before: { title: exam.title, term: exam.term, date: exam.date, maxScore: exam.maxScore },
+      meta: { resultsDeleted: removed.deletedCount },
+    },
+    req
+  );
+  return ok({ deleted: true, resultsDeleted: removed.deletedCount });
 });

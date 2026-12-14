@@ -1,3 +1,4 @@
+//api/exams/[id]/submit - POST
 import { route, ok, paramId, HttpError } from "@/lib/route";
 import { Exam, Result } from "@/models";
 import { audit } from "@/lib/audit";

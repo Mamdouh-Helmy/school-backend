@@ -1,7 +1,5 @@
 // components/shared/PortalShell.tsx
-// 1) تسجيل الخروج بيعمل reload كامل لصفحة /login فالحالة القديمة (user) بتتمسح خالص
-// 2) رسالة الجهاز: "الحساب ده مرتبط بجهاز تاني." فقط (عربي / إنجليزي)
-// 3) الجداول بتتحول لكروت على الموبايل، والقايمة الجانبية بتقفل بـ Escape وبتمنع سكرول الخلفية
+// تصميم جديد: سايدبار أبيض بمجموعات + عنوان صفحة كبير (masthead). المنطق (auth / logout / password / notifications) زي ما هو.
 "use client";
 
 import { useEffect, useState, useCallback, type ReactNode, type FormEvent } from "react";
@@ -16,6 +14,7 @@ import { SchoolCrest } from "@/components/SchoolCrest";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { ConfirmProvider } from "@/components/shared/ConfirmDialog";
 import { ResponsiveTables } from "@/components/shared/ResponsiveTables";
+import { SidebarNav } from "@/components/shared/SidebarNav";
 
 /* Same limits as the backend zod schema in /api/auth/change-password */
 const PASSWORD_MIN = 8;
@@ -27,6 +26,8 @@ export interface PortalNavItem {
   id: string;
   label: string;
   icon: ReactNode;
+  /** عنوان المجموعة في السايدبار (اختياري) */
+  group?: string;
 }
 
 interface NotificationItem {
@@ -176,8 +177,7 @@ export function PortalShell({ allowedRoles, school, navItems, activeTab, onTabCh
     } catch {
       // even if the request fails we still leave the portal
     }
-    // Full page load: wipes every in-memory state (auth context, router cache, portal state),
-    // so the login page never shows a stale "go to portal" card after signing out.
+    // Full page load: wipes every in-memory state so the login page never shows a stale card.
     window.location.replace("/login");
   }
 
@@ -322,122 +322,86 @@ export function PortalShell({ allowedRoles, school, navItems, activeTab, onTabCh
   } as const;
 
   return (
-    <div className="portal-layout" dir={dir}>
-      {/* Mobile Sidebar Overlay */}
-      {sidebarOpen && (
-        <div
-          onClick={() => setSidebarOpen(false)}
-          style={{ position: "fixed", inset: 0, background: "rgba(6, 24, 71, 0.45)", zIndex: 40 }}
-        />
-      )}
+    <div className="portal-layout nx-shell" dir={dir}>
+      {sidebarOpen && <div className="nx-scrim" onClick={() => setSidebarOpen(false)} />}
 
-      {/* Sidebar */}
-      <aside id="portal-sidebar" className={`portal-sidebar ${sidebarOpen ? "is-open" : ""}`}>
-        <div className="portal-brand">
-          <SchoolCrest school={school} size={42} variant="glass" />
-          <div className="portal-brand-text">
+      {/* ------------------------------- Sidebar ------------------------------- */}
+      <aside id="portal-sidebar" className={`nx-side ${sidebarOpen ? "is-open" : ""}`}>
+        <div className="nx-brand">
+          <SchoolCrest school={school} size={44} variant="glass" />
+          <div className="nx-brand-text">
             <strong>{schoolName}</strong>
             <small>{school.academicYear || "2026 - 2027"}</small>
           </div>
         </div>
 
-        <div className="portal-user-card">
-          <span className="portal-user-avatar" aria-hidden="true">{Array.from(user.name)[0]}</span>
-          <div className="portal-user-info">
-            <b className="portal-user-name">{user.name}</b>
-            <span className="portal-user-role">{t.common.roleLabels[user.role] ?? user.role}</span>
+        <SidebarNav
+          items={navItems}
+          activeTab={activeTab}
+          onSelect={(id) => {
+            onTabChange(id);
+            setSidebarOpen(false);
+            window.scrollTo({ top: 0 });
+          }}
+        />
+
+        <div className="nx-side-foot">
+          <div className="nx-me">
+            <span className="nx-me-av" aria-hidden="true">{Array.from(user.name)[0]}</span>
+            <div>
+              <b>{user.name}</b>
+              <small>{t.common.roleLabels[user.role] ?? user.role}</small>
+            </div>
           </div>
-        </div>
-
-        <nav className="portal-nav-list" aria-label="Portal Navigation">
-          {navItems.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`portal-nav-item ${activeTab === item.id ? "is-active" : ""}`}
-              aria-current={activeTab === item.id ? "page" : undefined}
-              onClick={() => {
-                onTabChange(item.id);
-                setSidebarOpen(false);
-                window.scrollTo({ top: 0 });
-              }}
-            >
-              {item.icon}
-              <span>{item.label}</span>
+          <div className="nx-foot-row">
+            <Link href="/" className="nx-foot-btn" title={t.login.backToCampus}>
+              <Home size={16} />
+              <span>{t.login.backToCampus}</span>
+            </Link>
+            <button type="button" className="nx-foot-btn" onClick={openPwd} title={t.portalShell.changePassword}>
+              <KeyRound size={16} />
+              <span>{t.portalShell.changePassword}</span>
             </button>
-          ))}
-        </nav>
-
-        <div className="portal-sidebar-footer">
-          <Link href="/" className="portal-nav-item">
-            <Home size={18} />
-            <span>{t.login.backToCampus}</span>
-          </Link>
-          <button type="button" className="portal-nav-item" onClick={openPwd}>
-            <KeyRound size={18} />
-            <span>{t.portalShell.changePassword}</span>
-          </button>
-          <button type="button" className="portal-nav-item" onClick={handleLogout} disabled={loggingOut}>
-            <LogOut size={18} />
-            <span>{t.portalShell.signOut}</span>
-          </button>
+            <button type="button" className="nx-foot-btn is-danger" onClick={handleLogout} disabled={loggingOut} title={t.portalShell.signOut}>
+              <LogOut size={16} />
+              <span>{t.portalShell.signOut}</span>
+            </button>
+          </div>
         </div>
       </aside>
 
-      {/* Main Canvas */}
-      <div className="portal-main">
-        <header className="portal-topbar no-print">
-          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", minWidth: 0 }}>
-            <button
-              type="button"
-              className="mobile-sidebar-toggle"
-              onClick={() => setSidebarOpen((o) => !o)}
-              aria-label="Menu"
-              aria-expanded={sidebarOpen}
-              aria-controls="portal-sidebar"
-            >
-              <Menu size={20} />
-            </button>
-            <h1 key={activeTab} className="portal-page-title">
-              <mark className="lp-mark">{activeNavLabel}</mark>
-            </h1>
+      {/* --------------------------------- Main --------------------------------- */}
+      <div className="portal-main nx-main">
+        <header className="nx-head no-print">
+          <button
+            type="button"
+            className="nx-burger"
+            onClick={() => setSidebarOpen((o) => !o)}
+            aria-label="Menu"
+            aria-expanded={sidebarOpen}
+            aria-controls="portal-sidebar"
+          >
+            <Menu size={20} />
+          </button>
+
+          <div className="nx-head-title">
+            <small>{schoolName}</small>
+            <h1 key={activeTab}>{activeNavLabel}</h1>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", position: "relative", flex: "none" }}>
+          <div className="nx-head-tools">
             <LanguageToggle />
 
-            {/* Notifications Bell */}
             <div style={{ position: "relative" }}>
               <button
                 type="button"
-                className="btn-outline"
-                style={{ padding: "0.48rem 0.7rem", borderRadius: "999px", position: "relative" }}
+                className="nx-bell"
                 onClick={() => setNotifOpen((o) => !o)}
                 aria-label={t.portalShell.notifications}
                 aria-expanded={notifOpen}
               >
                 <Bell size={18} />
-                {unreadCount > 0 && (
-                  <span
-                    style={{
-                      position: "absolute",
-                      top: -4,
-                      insetInlineEnd: -4,
-                      minWidth: 18,
-                      height: 18,
-                      borderRadius: "999px",
-                      background: "#dc2626",
-                      color: "#fff",
-                      fontSize: "0.68rem",
-                      fontWeight: 800,
-                      display: "grid",
-                      placeItems: "center",
-                      paddingInline: 4,
-                    }}
-                  >
-                    {unreadCount}
-                  </span>
-                )}
+                {unreadCount > 0 && <span className="nx-bell-dot">{unreadCount}</span>}
               </button>
 
               {notifOpen && (
@@ -449,17 +413,7 @@ export function PortalShell({ allowedRoles, school, navItems, activeTab, onTabCh
                         <button
                           type="button"
                           onClick={markAllRead}
-                          style={{
-                            border: "none",
-                            background: "transparent",
-                            color: "var(--blue)",
-                            fontSize: "0.74rem",
-                            fontWeight: 700,
-                            cursor: "pointer",
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: "0.25rem",
-                          }}
+                          style={{ border: "none", background: "transparent", color: "var(--blue)", fontSize: "0.74rem", fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}
                         >
                           <CheckCheck size={14} />
                           {t.portalShell.markAllRead}
@@ -508,7 +462,7 @@ export function PortalShell({ allowedRoles, school, navItems, activeTab, onTabCh
           </div>
         </header>
 
-        <main className="portal-content">
+        <main className="portal-content nx-content">
           <ResponsiveTables>
             <ConfirmProvider>{children(user)}</ConfirmProvider>
           </ResponsiveTables>

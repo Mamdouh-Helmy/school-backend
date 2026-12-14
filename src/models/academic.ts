@@ -62,10 +62,32 @@ export const Homework = defineModel(
       title: { type: String, required: true },
       description: String,
       dueDate: Date,
+      maxScore: { type: Number, min: 1, default: null }, // الدرجة النهائية للواجب (اختياري)
       attachments: [{ title: String, url: String }],
     },
     { timestamps: true }
   ).index({ schoolClass: 1, createdAt: -1 })
+);
+
+// تسليم الطالب للواجب: تسليم واحد لكل (واجب + طالب)
+export const HomeworkSubmission = defineModel(
+  "HomeworkSubmission",
+  makeSchema(
+    {
+      homework: ref("Homework", { required: true, index: true }),
+      student: ref("Student", { required: true, index: true }),
+      text: { type: String, maxlength: 5000 },
+      attachments: [{ title: String, url: String }],
+      submittedAt: { type: Date, default: Date.now },
+      late: { type: Boolean, default: false },
+      status: { type: String, enum: ["submitted", "graded"], default: "submitted" },
+      score: { type: Number, min: 0, default: null },
+      teacherNote: { type: String, maxlength: 2000 },
+      gradedBy: ref("User"),
+      gradedAt: Date,
+    },
+    { timestamps: true }
+  ).index({ homework: 1, student: 1 }, { unique: true })
 );
 
 export const NOTE_TYPES = ["academic", "behavioral", "positive", "follow_up"] as const;

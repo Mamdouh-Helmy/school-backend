@@ -13,6 +13,11 @@ import {
 import "./globals.css";
 import "./portal.css";
 import { Providers } from "@/components/Providers";
+import { ThemeStyle } from "@/components/ThemeStyle";
+import { getPublicSchoolInfo } from "@/lib/school";
+
+// اقرا الإعدادات مع كل request عشان اللون مايتثبتش وقت الـ build
+export const dynamic = "force-dynamic";
 
 /* Existing fonts (still used by the portals via globals.css) */
 const cairo = Cairo({
@@ -86,7 +91,9 @@ export const metadata: Metadata = {
     "منصة مدرسة رسالة المتكاملة للتواصل الذكي مع أولياء الأمور، متابعة الحضور بالـ QR، ملاحظات الفصول، ونتائج الكنترول.",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const school = await getPublicSchoolInfo();
+
   const fontVars = [cairo, amiri, jakarta, playfair, fraunces, elMessiri, plexArabic, caveat, arefRuqaa]
     .map((f) => f.variable)
     .join(" ");
@@ -94,6 +101,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="ar" dir="rtl" className={fontVars}>
       <body>
+        <ThemeStyle color={school.primaryColor} />
         <Providers>{children}</Providers>
       </body>
     </html>

@@ -10,6 +10,7 @@ import {
   Plus,
   Save,
   Send,
+  Trash2,
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch, formatDate } from "@/lib/api";
@@ -82,6 +83,7 @@ export function ControllerPortal({ school }: { school: PublicSchoolInfo }) {
   const [examTerm, setExamTerm] = useState("Term 1");
   const [examDate, setExamDate] = useState("");
   const [examMaxScore, setExamMaxScore] = useState(100);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   // Selected exam results
   const [selectedExam, setSelectedExam] = useState<ExamItem | null>(null);
@@ -216,6 +218,39 @@ export function ControllerPortal({ school }: { school: PublicSchoolInfo }) {
       await loadMetaAndExams();
     } catch (err) {
       fail(err);
+    }
+  }
+
+  async function handleDeleteExam(ex: ExamItem) {
+    if (deletingId) return;
+    const msg = ar
+      ? `متأكد إنك عايز تمسح الامتحان "${ex.title}"؟\nأي درجات اتسجلت فيه هتتمسح كمان، والعملية دي مش بترجع.`
+      : `Delete the exam "${ex.title}"?\nAny scores entered for it will be deleted too. This can't be undone.`;
+    if (!window.confirm(msg)) return;
+
+    setError(null);
+    setSuccess(null);
+    setDeletingId(ex._id);
+    try {
+      await apiFetch(`/api/controller/exams/${ex._id}`, { method: "DELETE" });
+
+      // لو الامتحان المحذوف هو المفتوح في كشف الدرجات، نقفل الكشف
+      if (selectedIdRef.current === ex._id) {
+        selectedIdRef.current = null;
+        setSelectedExam(null);
+        setResultRows([]);
+        setDraftScores({});
+        setScoreQuery("");
+      }
+      // ولو كنت بتعدله، نلغي وضع التعديل
+      if (editingExam?._id === ex._id) resetExamForm();
+
+      setSuccess(ar ? "تم حذف الامتحان" : "Exam deleted");
+      await loadMetaAndExams();
+    } catch (err) {
+      fail(err);
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -567,21 +602,34 @@ export function ControllerPortal({ school }: { school: PublicSchoolInfo }) {
                                   {t.controller.enterScores}
                                 </button>
                                 {ex.status === "open" && (
-                                  <button
-                                    type="button"
-                                    className="btn-outline"
-                                    title={t.common.edit}
-                                    aria-label={t.common.edit}
-                                    onClick={() => {
-                                      setEditingExam(ex);
-                                      setExamTitle(ex.title);
-                                      setExamDate(ex.date.slice(0, 10));
-                                      setExamMaxScore(ex.maxScore);
-                                      window.scrollTo({ top: 0, behavior: "smooth" });
-                                    }}
-                                  >
-                                    <Edit3 size={14} />
-                                  </button>
+                                  <>
+                                    <button
+                                      type="button"
+                                      className="btn-outline"
+                                      title={t.common.edit}
+                                      aria-label={t.common.edit}
+                                      onClick={() => {
+                                        setEditingExam(ex);
+                                        setExamTitle(ex.title);
+                                        setExamDate(ex.date.slice(0, 10));
+                                        setExamMaxScore(ex.maxScore);
+                                        window.scrollTo({ top: 0, behavior: "smooth" });
+                                      }}
+                                    >
+                                      <Edit3 size={14} />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn-outline"
+                                      style={{ color: "#dc2626", borderColor: "#dc2626" }}
+                                      title={ar ? "حذف الامتحان" : "Delete exam"}
+                                      aria-label={ar ? "حذف الامتحان" : "Delete exam"}
+                                      disabled={deletingId === ex._id}
+                                      onClick={() => handleDeleteExam(ex)}
+                                    >
+                                      <Trash2 size={14} />
+                                    </button>
+                                  </>
                                 )}
                                 <button
                                   type="button"

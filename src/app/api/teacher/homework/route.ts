@@ -1,13 +1,16 @@
+//api/teacher/homework - GET, POST
 import { z } from "zod";
 import { route, body, query, ok, oid, safeUrl } from "@/lib/route";
 import { Homework, Student } from "@/models";
 import { assertTeacherHasClass } from "@/lib/access";
 import { notifyUsers } from "@/lib/notify";
+import { withCounts } from "@/lib/homework";
 
 const schema = z.object({
   schoolClass: oid, subject: oid,
   title: z.string().min(1).max(200), description: z.string().max(5000).optional(),
   dueDate: z.coerce.date().optional(),
+  maxScore: z.number().positive().max(1000).optional(),
   attachments: z.array(z.object({ title: z.string(), url: safeUrl })).max(10).optional(),
 });
 
@@ -29,5 +32,6 @@ export const GET = route(["teacher"], async (req, { user }) => {
   const { schoolClass } = query(req, z.object({ schoolClass: oid.optional() }));
   const filter: Record<string, unknown> = { teacher: user.id };
   if (schoolClass) filter.schoolClass = schoolClass;
-  return ok({ items: await Homework.find(filter).populate("subject schoolClass", "name").sort({ createdAt: -1 }).lean() });
+  const items = await Homework.find(filter).populate("subject schoolClass", "name").sort({ createdAt: -1 }).lean();
+  return ok({ items: await withCounts(items) });
 });

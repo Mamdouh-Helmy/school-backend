@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+//api/exams/[id]/results - GET, PUT
 import { z } from "zod";
 import { route, body, query, ok, oid, paramId, escapeRegex, HttpError } from "@/lib/route";
 import { Exam, Result, Student } from "@/models";

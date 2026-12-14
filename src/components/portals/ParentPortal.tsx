@@ -13,6 +13,7 @@ import { AnnouncementsView } from "@/components/shared/AnnouncementsView";
 import { MediaGalleryView } from "@/components/shared/MediaGalleryView";
 import { Select } from "@/components/shared/Select";
 import { ParentOverview } from "@/components/portals/ParentOverview";
+import { HomeworkSubmitBox } from "@/components/portals/HomeworkSubmitBox";
 
 interface StudentProfile {
   _id: string; studentCode: string; fullName: string;
@@ -34,10 +35,22 @@ interface ExamScheduleRow {
   _id: string; title: string; date: string; term: string; maxScore: number;
   subject?: { name: string };
 }
+interface HomeworkSubmissionInfo {
+  _id: string;
+  text?: string;
+  attachments?: { title: string; url: string }[];
+  submittedAt: string;
+  late: boolean;
+  status: "submitted" | "graded";
+  score: number | null;
+  teacherNote?: string;
+}
 interface HomeworkRow {
   _id: string; title: string; description?: string; dueDate?: string; createdAt: string;
+  maxScore?: number | null;
   subject?: { name: string }; teacher?: { name: string };
   attachments?: { title: string; url: string }[];
+  submission?: HomeworkSubmissionInfo | null;
 }
 interface ResultRow {
   exam: string; subject: string; term: string; date: string;
@@ -99,7 +112,8 @@ export function ParentPortal({ school }: { school: PublicSchoolInfo }) {
   const [timetable, setTimetable] = useState<TimetableRow[]>([]);
   const [upcomingExams, setUpcomingExams] = useState<ExamScheduleRow[]>([]);
   const [homework, setHomework] = useState<HomeworkRow[]>([]);
-  const [hwFilter, setHwFilter] = useState<"all" | "open" | "late">("all");
+  const [hwFilter, setHwFilter] = useState<"all" | "open" | "late" | "done">("all");
+  const [editingHw, setEditingHw] = useState<string | null>(null);
   const [results, setResults] = useState<ResultRow[]>([]);
   const [resultSummary, setResultSummary] = useState<Summary | null>(null);
   const [termFilter, setTermFilter] = useState("");
@@ -195,12 +209,14 @@ export function ParentPortal({ school }: { school: PublicSchoolInfo }) {
     return Array.from(m, ([name, v]) => ({ name, avg: Math.round((v.sum / v.n) * 10) / 10, n: v.n })).sort((a, b) => b.avg - a.avg);
   }, [results]);
 
-  const hwState = (hw: HomeworkRow): "none" | "late" | "today" | "soon" | "ok" => {
+  const hwState = (hw: HomeworkRow): "none" | "late" | "today" | "soon" | "ok" | "done" => {
+    if (hw.submission) return "done";
     if (!hw.dueDate) return "none";
     const d = daysUntil(hw.dueDate);
     return d < 0 ? "late" : d === 0 ? "today" : d <= 2 ? "soon" : "ok";
   };
   const hwLabel = (hw: HomeworkRow) => {
+    if (hw.submission) return hw.submission.late ? (ar ? "اتسلّم متأخر" : "Submitted late") : ar ? "تم التسليم" : "Submitted";
     if (!hw.dueDate) return "";
     const d = daysUntil(hw.dueDate);
     if (d < 0) return ar ? `متأخر ${-d} يوم` : `${-d}d overdue`;
@@ -211,7 +227,8 @@ export function ParentPortal({ school }: { school: PublicSchoolInfo }) {
   const shownHomework = homework.filter((hw) => {
     const st = hwState(hw);
     if (hwFilter === "late") return st === "late";
-    if (hwFilter === "open") return st !== "late";
+    if (hwFilter === "done") return st === "done";
+    if (hwFilter === "open") return st !== "late" && st !== "done";
     return true;
   });
 
@@ -363,6 +380,7 @@ export function ParentPortal({ school }: { school: PublicSchoolInfo }) {
                     ["all", ar ? "الكل" : "All"],
                     ["open", ar ? "الجاري" : "Open"],
                     ["late", ar ? "المتأخر" : "Overdue"],
+                    ["done", ar ? "تم تسليمه" : "Submitted"],
                   ] as const).map(([id, label]) => (
                     <button key={id} type="button" role="tab" aria-selected={hwFilter === id} className={`pp-chip${hwFilter === id ? " is-active" : ""}`} onClick={() => setHwFilter(id)}>
                       {label}
@@ -374,18 +392,53 @@ export function ParentPortal({ school }: { school: PublicSchoolInfo }) {
                 <div className="pp-stack">
                   {shownHomework.map((hw) => {
                     const st = hwState(hw);
+                    const sub = hw.submission;
+                    const graded = sub?.status === "graded";
                     return (
                       <article key={hw._id} className={`pp-hw is-${st}`}>
                         <div className="pp-hw-top">
                           <span className="pp-tag" style={{ background: tint(hw.subject?.name ?? "") }}>{hw.subject?.name || "—"}</span>
-                          {hw.dueDate && (
-                            <span className={`pp-due is-${st}`}>
-                              <Clock size={13} /> {hwLabel(hw)} · {formatDate(hw.dueDate, lang)}
-                            </span>
-                          )}
+                          <span className={`pp-due is-${st}`}>
+                            <Clock size={13} /> {hwLabel(hw)}
+                            {hw.dueDate && ` · ${formatDate(hw.dueDate, lang)}`}
+                          </span>
                         </div>
                         <h3>{hw.title}</h3>
                         {hw.description && <p>{hw.description}</p>}
+
+                        {/* نتيجة التصحيح */}
+                        {graded && (
+                          <div className="pp-stat" style={{ marginTop: "0.6rem" }}>
+                            <small>{ar ? "درجتك" : "Your score"}</small>
+                            <b>{sub?.score}{hw.maxScore != null ? ` / ${hw.maxScore}` : ""}</b>
+                          </div>
+                        )}
+                        {sub?.teacherNote && (
+                          <p style={{ marginTop: "0.4rem", fontSize: "0.86rem" }}>
+                            <strong>{ar ? "ملاحظة المدرس: " : "Teacher note: "}</strong>{sub.teacherNote}
+                          </p>
+                        )}
+
+                        {/* التسليم */}
+                        {!graded && (
+                          <>
+                            {sub && editingHw !== hw._id ? (
+                              <button type="button" className="btn-outline" style={{ marginTop: "0.6rem" }} onClick={() => setEditingHw(hw._id)}>
+                                {ar ? "تعديل التسليم" : "Edit submission"}
+                              </button>
+                            ) : editingHw === hw._id || !sub ? (
+                              <HomeworkSubmitBox
+                                homeworkId={hw._id}
+                                initial={sub}
+                                onDone={() => {
+                                  setEditingHw(null);
+                                  loadAll();
+                                }}
+                              />
+                            ) : null}
+                          </>
+                        )}
+
                         <footer>
                           <small>{[hw.teacher?.name, formatDate(hw.createdAt, lang)].filter(Boolean).join(" · ")}</small>
                           {hw.attachments && hw.attachments.length > 0 && (

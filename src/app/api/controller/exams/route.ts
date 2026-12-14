@@ -1,3 +1,4 @@
+//api/exams - GET, POST
 import { z } from "zod";
 import { route, body, query, ok, oid, HttpError } from "@/lib/route";
 import { Exam, SchoolClass, Subject, Student } from "@/models";

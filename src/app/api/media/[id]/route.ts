@@ -1,3 +1,4 @@
+//api//media/[id] - PATCH, DELETE
 import { z } from "zod";
 import { route, body, ok, oid, paramId, HttpError } from "@/lib/route";
 import { Media, Album } from "@/models";

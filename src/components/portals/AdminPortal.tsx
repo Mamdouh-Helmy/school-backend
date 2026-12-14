@@ -1,22 +1,10 @@
-// AdminPortal.tsx  (استبدال كامل) — النظرة العامة اتنقلت لـ admin/AdminOverview.tsx
+// AdminPortal.tsx  (استبدال كامل)
 "use client";
 
 import { useState } from "react";
 import {
-  Activity,
-  Award,
-  BarChart3,
-  BookOpen,
-  Bus,
-  ClipboardCheck,
-  GraduationCap,
-  Image as ImageIcon,
-  LayoutDashboard,
-  Megaphone,
-  NotebookPen,
-  Settings,
-  Smartphone,
-  UserCog,
+  Activity, Award, BarChart3, BookOpen, Bus, ClipboardCheck, FileText, GraduationCap,
+  Image as ImageIcon, LayoutDashboard, Megaphone, NotebookPen, Settings, Smartphone, UserCog,
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import type { PublicSchoolInfo } from "@/lib/school";
@@ -34,11 +22,10 @@ import {
   AdminLogsSection,
   AdminNotesSection,
 } from "./admin/AdminOpsSection";
-import {
-  AdminAnnouncementsSection,
-  AdminMediaSection,
-  AdminSettingsSection,
-} from "./admin/AdminContentSection";
+import { AdminAnnouncementsSection } from "./admin/AdminAnnouncementsSection";
+import { AdminMediaSection } from "./admin/AdminMediaSection";
+import { AdminSettingsSection } from "./admin/AdminContentSection";
+import { AdminHomeworkSection } from "./admin/AdminHomeworkSection";
 
 export function AdminPortal({ school }: { school: PublicSchoolInfo }) {
   const { t, lang } = useLanguage();
@@ -55,6 +42,7 @@ export function AdminPortal({ school }: { school: PublicSchoolInfo }) {
     { id: "students", label: t.admin.nav.students, icon: <GraduationCap size={18} /> },
     { id: "users", label: t.admin.nav.users, icon: <UserCog size={18} /> },
     { id: "academics", label: t.admin.nav.academics, icon: <BookOpen size={18} /> },
+    { id: "homework", label: ar ? "الواجبات" : "Homework", icon: <FileText size={18} /> },
     { id: "buses", label: t.admin.nav.buses, icon: <Bus size={18} /> },
     { id: "attendance", label: t.admin.nav.attendance, icon: <ClipboardCheck size={18} /> },
     { id: "exams", label: t.admin.nav.exams, icon: <Award size={18} /> },
@@ -81,6 +69,7 @@ export function AdminPortal({ school }: { school: PublicSchoolInfo }) {
           {activeTab === "students" && <AdminStudentsSection />}
           {activeTab === "users" && <AdminUsersSection currentUserId={user.id} />}
           {activeTab === "academics" && <AdminAcademicsSection />}
+          {activeTab === "homework" && <AdminHomeworkSection />}
           {activeTab === "buses" && <AdminBusesSection />}
           {activeTab === "attendance" && <AdminAttendanceSection />}
           {activeTab === "exams" && <AdminExamsSection school={school} />}

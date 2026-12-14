@@ -1,17 +1,24 @@
 "use client";
 
-import { useEffect, useState, useCallback, type FormEvent } from "react";
+import { useEffect, useState, useCallback, type FormEvent, type ReactNode } from "react";
 import {
+  AlertTriangle,
   BookOpen,
   CalendarClock,
+  ClipboardCheck,
   Edit3,
   EyeOff,
   FileText,
+  Flag,
+  GraduationCap,
   History,
   Image as ImageIcon,
   Megaphone,
   NotebookPen,
+  Phone,
   Plus,
+  Search,
+  Sparkles,
   Trash2,
   Users,
   X,
@@ -24,6 +31,7 @@ import { AnnouncementsView } from "@/components/shared/AnnouncementsView";
 import { MediaGalleryView } from "@/components/shared/MediaGalleryView";
 import { FileUploader } from "@/components/shared/FileUploader";
 import { Select } from "@/components/shared/Select";
+import { HomeworkSubmissionsPanel } from "@/components/shared/HomeworkSubmissionsPanel";
 
 interface TeacherAssignmentItem {
   _id: string;
@@ -62,10 +70,22 @@ interface TeacherHomeworkItem {
   description?: string;
   dueDate?: string;
   createdAt: string;
+  maxScore?: number | null;
+  submittedCount?: number;
+  gradedCount?: number;
+  studentsCount?: number;
   schoolClass?: { _id: string; name: string };
   subject?: { _id: string; name: string };
   attachments?: { title: string; url: string }[];
 }
+
+const NOTE_ORDER: NoteType[] = ["positive", "academic", "behavioral", "follow_up"];
+const NOTE_ICON: Record<NoteType, ReactNode> = {
+  positive: <Sparkles size={16} />,
+  academic: <GraduationCap size={16} />,
+  behavioral: <AlertTriangle size={16} />,
+  follow_up: <Flag size={16} />,
+};
 
 /* حالة الموعد النهائي للواجب: متأخر / النهارده / قريب / في الميعاد */
 function dueInfo(dueDate: string | undefined, ar: boolean) {
@@ -98,12 +118,16 @@ export function TeacherPortal({ school }: { school: PublicSchoolInfo }) {
   const [editingNote, setEditingNote] = useState<TeacherNoteItem | null>(null);
 
   const [homeworkList, setHomeworkList] = useState<TeacherHomeworkItem[]>([]);
+  const [hwFilter, setHwFilter] = useState<"all" | "grading">("all");
+  const [hwDrawer, setHwDrawer] = useState(false);
   const [hwSubjectId, setHwSubjectId] = useState("");
   const [hwTitle, setHwTitle] = useState("");
   const [hwDesc, setHwDesc] = useState("");
   const [hwDueDate, setHwDueDate] = useState("");
+  const [hwMaxScore, setHwMaxScore] = useState("");
   const [hwAttachments, setHwAttachments] = useState<{ title: string; url: string }[]>([]);
   const [editingHw, setEditingHw] = useState<TeacherHomeworkItem | null>(null);
+  const [openHw, setOpenHw] = useState<string | null>(null);
 
   // Media upload state
   const [albumTitle, setAlbumTitle] = useState("");
@@ -130,7 +154,6 @@ export function TeacherPortal({ school }: { school: PublicSchoolInfo }) {
       const data = await apiFetch<{ items: TeacherAssignmentItem[] }>("/api/teacher/classes");
       const items = data.items || [];
       setAssignments(items);
-      // قيم افتراضية من غير ما تبقى dependencies (عشان ما يحصلش إعادة تحميل مع كل اختيار)
       if (items.length > 0) {
         setSelectedClassId((p) => p || items[0].schoolClass._id);
         setHwSubjectId((p) => p || items[0].subject._id);
@@ -187,14 +210,31 @@ export function TeacherPortal({ school }: { school: PublicSchoolInfo }) {
     else setNotes([]);
   }, [selectedStudent, loadNotesForStudent]);
 
+  // Escape يقفل درج الواجب
+  useEffect(() => {
+    if (!hwDrawer) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeDrawer();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hwDrawer]);
+
   const uniqueClasses = Array.from(new Map(assignments.map((a) => [a.schoolClass._id, a.schoolClass])).values());
   const subjectsForClass = assignments.filter((a) => a.schoolClass._id === selectedClassId).map((a) => a.subject);
+  const currentClass = uniqueClasses.find((c) => c._id === selectedClassId);
+
+  const toGradeTotal = homeworkList.reduce((s, h) => s + Math.max(0, (h.submittedCount ?? 0) - (h.gradedCount ?? 0)), 0);
+  const openHwCount = homeworkList.filter((h) => dueInfo(h.dueDate, ar)?.state !== "is-late").length;
+  const visibleHomework =
+    hwFilter === "grading" ? homeworkList.filter((h) => (h.submittedCount ?? 0) - (h.gradedCount ?? 0) > 0) : homeworkList;
 
   function selectClass(id: string) {
     setSelectedClassId(id);
     setSelectedStudent(null);
     setEditingNote(null);
-    setEditingHw(null);
+    setOpenHw(null);
     setStudentQuery("");
     setHwSubjectId(assignments.find((a) => a.schoolClass._id === id)?.subject._id ?? "");
   }
@@ -212,7 +252,28 @@ export function TeacherPortal({ school }: { school: PublicSchoolInfo }) {
     setHwTitle("");
     setHwDesc("");
     setHwDueDate("");
+    setHwMaxScore("");
     setHwAttachments([]);
+  }
+
+  function closeDrawer() {
+    resetHwForm();
+    setHwDrawer(false);
+  }
+
+  function openCreateHw() {
+    resetHwForm();
+    setHwDrawer(true);
+  }
+
+  function openEditHw(hw: TeacherHomeworkItem) {
+    setEditingHw(hw);
+    setHwTitle(hw.title);
+    setHwDesc(hw.description ?? "");
+    setHwDueDate(hw.dueDate ? hw.dueDate.slice(0, 10) : "");
+    setHwMaxScore(hw.maxScore != null ? String(hw.maxScore) : "");
+    setHwAttachments(hw.attachments ?? []);
+    setHwDrawer(true);
   }
 
   async function handleNoteSubmit(e: FormEvent) {
@@ -249,6 +310,13 @@ export function TeacherPortal({ school }: { school: PublicSchoolInfo }) {
     e.preventDefault();
     setError(null);
     setSuccess(null);
+
+    const maxScore = hwMaxScore.trim() ? Number(hwMaxScore) : null;
+    if (maxScore !== null && (!Number.isFinite(maxScore) || maxScore <= 0)) {
+      setError(ar ? "الدرجة النهائية لازم تكون رقم أكبر من صفر" : "Max score must be a positive number");
+      return;
+    }
+
     try {
       if (editingHw) {
         await apiFetch(`/api/teacher/homework/${editingHw._id}`, {
@@ -257,6 +325,7 @@ export function TeacherPortal({ school }: { school: PublicSchoolInfo }) {
             title: hwTitle,
             description: hwDesc || undefined,
             dueDate: hwDueDate || null,
+            maxScore, // null = مسح الدرجة النهائية
             attachments: hwAttachments,
           }),
         });
@@ -269,11 +338,12 @@ export function TeacherPortal({ school }: { school: PublicSchoolInfo }) {
             title: hwTitle,
             description: hwDesc || undefined,
             dueDate: hwDueDate || undefined,
+            maxScore: maxScore ?? undefined,
             attachments: hwAttachments,
           }),
         });
       }
-      resetHwForm();
+      closeDrawer();
       setSuccess(t.common.successSaved);
       await loadHomework();
     } catch (err) {
@@ -282,11 +352,15 @@ export function TeacherPortal({ school }: { school: PublicSchoolInfo }) {
   }
 
   async function deleteHomework(hw: TeacherHomeworkItem) {
-    if (!window.confirm(`${t.common.confirmDelete}\n${hw.title}`)) return;
+    const extra = hw.submittedCount
+      ? `\n${ar ? `فيه ${hw.submittedCount} تسليم هيتمسحوا معاه.` : `${hw.submittedCount} submissions will be deleted too.`}`
+      : "";
+    if (!window.confirm(`${t.common.confirmDelete}\n${hw.title}${extra}`)) return;
     setError(null);
     try {
       await apiFetch(`/api/teacher/homework/${hw._id}`, { method: "DELETE" });
-      if (editingHw?._id === hw._id) resetHwForm();
+      if (editingHw?._id === hw._id) closeDrawer();
+      if (openHw === hw._id) setOpenHw(null);
       await loadHomework();
     } catch (err) {
       fail(err);
@@ -344,8 +418,6 @@ export function TeacherPortal({ school }: { school: PublicSchoolInfo }) {
     { id: "announcements", label: t.teacher.nav.announcements, icon: <Megaphone size={18} /> },
   ];
 
-  const currentClass = uniqueClasses.find((c) => c._id === selectedClassId);
-
   return (
     <PortalShell
       allowedRoles={["teacher"]}
@@ -357,128 +429,152 @@ export function TeacherPortal({ school }: { school: PublicSchoolInfo }) {
       {(user: AuthSessionUser) => {
         const canUploadMedia = user.permissions.includes("media:upload") || user.permissions.includes("materials:upload");
         const canCreateAlbum = user.permissions.includes("media:upload");
+        const firstName = user.name.split(" ")[0];
+        const showClassArea = activeTab === "classes" || activeTab === "notes" || activeTab === "homework";
 
         return (
-          <div>
+          <div className="nx-page">
             {error && <div className="alert-box alert-box--error" role="alert">{error}</div>}
             {success && <div className="alert-box alert-box--success" role="status">{success}</div>}
 
-            {/* Class selector */}
-            {(activeTab === "classes" || activeTab === "notes" || activeTab === "homework") && (
-              <div className="panel-card">
-                <div className="panel-head">
-                  <div style={{ minWidth: 0 }}>
-                    <h2 className="panel-title">{t.teacher.myClasses}</h2>
-                    {currentClass && (
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginTop: "0.55rem" }}>
-                        <span className="badge badge-green">
-                          {ar ? `${students.length} طالب` : `${students.length} students`}
-                        </span>
-                        {subjectsForClass.map((s) => (
-                          <span key={s._id} className="badge badge-blue">{s.name}</span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+            {/* ------------------------------ Hero ------------------------------ */}
+            {activeTab === "classes" && (
+              <section className="nx-hero">
+                <div className="nx-hero-text">
+                  <small>{ar ? "بوابة المدرس" : "Teacher portal"}</small>
+                  <h2>{ar ? `أهلاً يا ${firstName} 👋` : `Welcome, ${firstName} 👋`}</h2>
+                  <p>
+                    {currentClass
+                      ? ar
+                        ? `النهارده شغال على ${currentClass.grade} · ${currentClass.name}`
+                        : `Working on ${currentClass.grade} · ${currentClass.name}`
+                      : ar
+                        ? "اختار فصل عشان تبدأ"
+                        : "Pick a class to start"}
+                  </p>
                 </div>
+                <div className="nx-hero-stats">
+                  <div className="nx-stat">
+                    <b>{uniqueClasses.length}</b>
+                    <span>{ar ? "فصل" : "Classes"}</span>
+                  </div>
+                  <div className="nx-stat">
+                    <b>{students.length}</b>
+                    <span>{ar ? "طالب في الفصل" : "Students"}</span>
+                  </div>
+                  <button type="button" className="nx-stat is-btn" onClick={() => setActiveTab("homework")}>
+                    <b>{openHwCount}</b>
+                    <span>{ar ? "واجب مفتوح" : "Open homework"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`nx-stat is-btn ${toGradeTotal > 0 ? "is-hot" : ""}`}
+                    onClick={() => {
+                      setHwFilter("grading");
+                      setActiveTab("homework");
+                    }}
+                  >
+                    <b>{toGradeTotal}</b>
+                    <span>{ar ? "تسليم محتاج تصحيح" : "To grade"}</span>
+                  </button>
+                </div>
+              </section>
+            )}
 
+            {/* --------------------------- Class strip --------------------------- */}
+            {showClassArea && (
+              <section aria-label={t.teacher.myClasses}>
                 {uniqueClasses.length === 0 ? (
                   <div className="empty-state">{t.common.noData}</div>
                 ) : (
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
-                    {uniqueClasses.map((cls) => (
-                      <button
-                        key={cls._id}
-                        type="button"
-                        className={selectedClassId === cls._id ? "btn-pill-blue" : "btn-outline"}
-                        style={{ padding: "0.45rem 1rem", fontSize: "0.84rem" }}
-                        aria-pressed={selectedClassId === cls._id}
-                        onClick={() => selectClass(cls._id)}
-                      >
-                        {cls.grade} · {cls.name}
-                      </button>
-                    ))}
+                  <div className="nx-classes">
+                    {uniqueClasses.map((cls) => {
+                      const active = selectedClassId === cls._id;
+                      const subs = assignments.filter((a) => a.schoolClass._id === cls._id).map((a) => a.subject.name);
+                      return (
+                        <button
+                          key={cls._id}
+                          type="button"
+                          className={`nx-class ${active ? "is-active" : ""}`}
+                          aria-pressed={active}
+                          onClick={() => selectClass(cls._id)}
+                        >
+                          <small>{cls.grade}</small>
+                          <b>{cls.name}</b>
+                          <span>{subs.join(" · ")}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
-              </div>
+              </section>
             )}
 
             {/* ------------------------------ Classes ------------------------------ */}
             {activeTab === "classes" && (
-              <div className="panel-card">
-                <div className="panel-head">
+              <section>
+                <div className="nx-sec-head">
                   <h2 className="panel-title">
-                    {t.teacher.studentsInClass} ({students.length})
+                    {t.teacher.studentsInClass} <span className="nx-count">{students.length}</span>
                   </h2>
-                  <div className="filters-row">
+                  <label className="nx-search">
+                    <Search size={16} aria-hidden="true" />
                     <input
                       type="search"
-                      className="form-input"
                       placeholder={t.teacher.searchStudent}
                       aria-label={t.teacher.searchStudent}
                       value={studentQuery}
                       onChange={(e) => setStudentQuery(e.target.value)}
                     />
-                  </div>
+                  </label>
                 </div>
 
                 {students.length === 0 ? (
                   <div className="empty-state">{t.common.noData}</div>
                 ) : (
-                  <div className="table-scroll">
-                    <table className="data-table data-table--compact">
-                      <thead>
-                        <tr>
-                          <th>{t.admin.students.fullName}</th>
-                          <th>{t.parent.studentCode}</th>
-                          <th>{t.admin.students.guardianName}</th>
-                          <th>{t.admin.students.guardianPhone}</th>
-                          <th>{t.common.actions}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {students.map((st) => (
-                          <tr key={st._id}>
-                            <td className="cell-wrap">
-                              <div className="stu-cell">
-                                <span className="stu-avatar" aria-hidden="true">{Array.from(st.fullName)[0]}</span>
-                                <div className="stu-name">{st.fullName}</div>
-                              </div>
-                            </td>
-                            <td><span className="code-chip">{st.studentCode}</span></td>
-                            <td className="cell-wrap">{st.guardianName || "—"}</td>
-                            <td dir="ltr" style={{ textAlign: ar ? "right" : "left" }}>{st.guardianPhone || "—"}</td>
-                            <td>
-                              <div className="row-actions">
-                                <button
-                                  type="button"
-                                  className="btn-outline btn-chip"
-                                  onClick={() => {
-                                    setSelectedStudent(st);
-                                    resetNoteForm();
-                                    setActiveTab("notes");
-                                    window.scrollTo({ top: 0 });
-                                  }}
-                                >
-                                  <NotebookPen size={14} />
-                                  <span>{t.teacher.addNote}</span>
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                  <div className="nx-stu-grid">
+                    {students.map((st, i) => (
+                      <article key={st._id} className="nx-stu">
+                        <span className={`nx-av nx-av-${i % 5}`} aria-hidden="true">{Array.from(st.fullName)[0]}</span>
+                        <div className="nx-stu-body">
+                          <strong>{st.fullName}</strong>
+                          <span className="code-chip">{st.studentCode}</span>
+                          {(st.guardianName || st.guardianPhone) && (
+                            <div className="nx-stu-guardian">
+                              {st.guardianName && <span>{st.guardianName}</span>}
+                              {st.guardianPhone && (
+                                <a href={`tel:${st.guardianPhone}`} dir="ltr">
+                                  <Phone size={12} /> {st.guardianPhone}
+                                </a>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          className="nx-stu-add"
+                          title={t.teacher.addNote}
+                          aria-label={`${t.teacher.addNote}: ${st.fullName}`}
+                          onClick={() => {
+                            setSelectedStudent(st);
+                            resetNoteForm();
+                            setActiveTab("notes");
+                            window.scrollTo({ top: 0 });
+                          }}
+                        >
+                          <NotebookPen size={16} />
+                        </button>
+                      </article>
+                    ))}
                   </div>
                 )}
-              </div>
+              </section>
             )}
 
             {/* ------------------------------- Notes ------------------------------- */}
             {activeTab === "notes" && (
               <div className="split-layout">
-                {/* Student picker + note form */}
-                <div className="panel-card">
+                <div className="panel-card nx-composer">
                   <h2 className="panel-title" style={{ marginBottom: "1rem" }}>
                     {editingNote ? t.teacher.editNote : t.teacher.addNote}
                   </h2>
@@ -505,20 +601,29 @@ export function TeacherPortal({ school }: { school: PublicSchoolInfo }) {
                   {selectedStudent ? (
                     <form onSubmit={handleNoteSubmit}>
                       <div className="form-field">
-                        <label className="form-label">{t.teacher.noteType}</label>
-                        <Select className="form-select" value={noteType} onChange={(e) => setNoteType(e.target.value as NoteType)}>
-                          <option value="positive">{t.common.noteTypeLabels.positive}</option>
-                          <option value="academic">{t.common.noteTypeLabels.academic}</option>
-                          <option value="behavioral">{t.common.noteTypeLabels.behavioral}</option>
-                          <option value="follow_up">{t.common.noteTypeLabels.follow_up}</option>
-                        </Select>
+                        <span className="form-label">{t.teacher.noteType}</span>
+                        <div className="nx-types" role="radiogroup" aria-label={t.teacher.noteType}>
+                          {NOTE_ORDER.map((ty) => (
+                            <button
+                              key={ty}
+                              type="button"
+                              role="radio"
+                              aria-checked={noteType === ty}
+                              className={`nx-type is-${ty} ${noteType === ty ? "is-active" : ""}`}
+                              onClick={() => setNoteType(ty)}
+                            >
+                              {NOTE_ICON[ty]}
+                              <span>{t.common.noteTypeLabels[ty]}</span>
+                            </button>
+                          ))}
+                        </div>
                       </div>
 
                       <div className="form-field">
                         <label className="form-label" htmlFor="note-content">{t.teacher.noteContent}</label>
                         <textarea
                           id="note-content"
-                          rows={4}
+                          rows={5}
                           required
                           className="form-textarea"
                           value={noteContent}
@@ -526,8 +631,9 @@ export function TeacherPortal({ school }: { school: PublicSchoolInfo }) {
                         />
                       </div>
 
-                      <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "1rem", fontSize: "0.88rem", fontWeight: 700, color: "var(--navy)" }}>
+                      <label className="nx-toggle">
                         <input type="checkbox" checked={noteVisible} onChange={(e) => setNoteVisible(e.target.checked)} />
+                        <i aria-hidden="true" />
                         <span>{t.teacher.visibleToParent}</span>
                       </label>
 
@@ -548,9 +654,8 @@ export function TeacherPortal({ school }: { school: PublicSchoolInfo }) {
                   )}
                 </div>
 
-                {/* Notes list + edit history */}
                 <div className="panel-card">
-                  <h2 className="panel-title" style={{ marginBottom: "1rem" }}>
+                  <h2 className="panel-title" style={{ marginBottom: "1.1rem" }}>
                     {selectedStudent ? selectedStudent.fullName : t.teacher.nav.notes}
                   </h2>
 
@@ -559,61 +664,61 @@ export function TeacherPortal({ school }: { school: PublicSchoolInfo }) {
                   ) : notes.length === 0 ? (
                     <div className="empty-state">{t.common.noData}</div>
                   ) : (
-                    <div className="pv-notes" style={{ gridTemplateColumns: "minmax(0, 1fr)" }}>
+                    <ol className="nx-tl">
                       {notes.map((n) => (
-                        <article key={n._id} className={`pv-note is-${n.type}`}>
-                          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "0.5rem", marginBottom: "0.45rem" }}>
-                            <span className="pv-note-type" style={{ margin: 0 }}>
-                              {t.common.noteTypeLabels[n.type] ?? n.type}
-                            </span>
-                            <div className="row-actions">
-                              {!n.visibleToParent && (
-                                <span className="badge badge-slate" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                                  <EyeOff size={12} /> {ar ? "خاصة" : "Private"}
-                                </span>
-                              )}
-                              {n.teacher?._id === user.id && (
-                                <button
-                                  type="button"
-                                  className="btn-outline btn-chip"
-                                  onClick={() => {
-                                    setEditingNote(n);
-                                    setNoteType(n.type);
-                                    setNoteContent(n.content);
-                                    setNoteVisible(n.visibleToParent);
-                                    window.scrollTo({ top: 0, behavior: "smooth" });
-                                  }}
-                                >
-                                  <Edit3 size={12} />
-                                  <span>{t.common.edit}</span>
-                                </button>
-                              )}
-                            </div>
-                          </div>
-
-                          <p>{n.content}</p>
-                          <small>
-                            {n.teacher?.name} · {formatDateTime(n.createdAt, lang)}
-                          </small>
-
-                          {n.history && n.history.length > 0 && (
-                            <details style={{ marginTop: "0.6rem", fontSize: "0.78rem", color: "var(--ink-2)" }}>
-                              <summary style={{ cursor: "pointer", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
-                                <History size={13} /> {t.teacher.editHistory} ({n.history.length})
-                              </summary>
-                              <div style={{ display: "grid", gap: "0.5rem", marginTop: "0.5rem", paddingInlineStart: "0.75rem", borderInlineStart: "2px dashed var(--line-strong)" }}>
-                                {n.history.map((h, i) => (
-                                  <div key={i}>
-                                    <div style={{ overflowWrap: "anywhere" }}>{h.content}</div>
-                                    {h.editedAt && <small style={{ color: "var(--muted)" }}>{formatDateTime(h.editedAt, lang)}</small>}
-                                  </div>
-                                ))}
+                        <li key={n._id} className={`is-${n.type}`}>
+                          <span className="nx-tl-pin" aria-hidden="true">{NOTE_ICON[n.type]}</span>
+                          <article className="nx-note">
+                            <div className="nx-note-top">
+                              <span className={`nx-note-type is-${n.type}`}>{t.common.noteTypeLabels[n.type] ?? n.type}</span>
+                              <div className="row-actions">
+                                {!n.visibleToParent && (
+                                  <span className="badge badge-slate" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                                    <EyeOff size={12} /> {ar ? "خاصة" : "Private"}
+                                  </span>
+                                )}
+                                {n.teacher?._id === user.id && (
+                                  <button
+                                    type="button"
+                                    className="btn-outline btn-chip"
+                                    onClick={() => {
+                                      setEditingNote(n);
+                                      setNoteType(n.type);
+                                      setNoteContent(n.content);
+                                      setNoteVisible(n.visibleToParent);
+                                      window.scrollTo({ top: 0, behavior: "smooth" });
+                                    }}
+                                  >
+                                    <Edit3 size={12} />
+                                    <span>{t.common.edit}</span>
+                                  </button>
+                                )}
                               </div>
-                            </details>
-                          )}
-                        </article>
+                            </div>
+                            <p>{n.content}</p>
+                            <small>
+                              {n.teacher?.name} · {formatDateTime(n.createdAt, lang)}
+                            </small>
+
+                            {n.history && n.history.length > 0 && (
+                              <details className="nx-hist">
+                                <summary>
+                                  <History size={13} /> {t.teacher.editHistory} ({n.history.length})
+                                </summary>
+                                <div>
+                                  {n.history.map((h, i) => (
+                                    <div key={i}>
+                                      <div style={{ overflowWrap: "anywhere" }}>{h.content}</div>
+                                      {h.editedAt && <small>{formatDateTime(h.editedAt, lang)}</small>}
+                                    </div>
+                                  ))}
+                                </div>
+                              </details>
+                            )}
+                          </article>
+                        </li>
                       ))}
-                    </div>
+                    </ol>
                   )}
                 </div>
               </div>
@@ -621,146 +726,212 @@ export function TeacherPortal({ school }: { school: PublicSchoolInfo }) {
 
             {/* ------------------------------ Homework ----------------------------- */}
             {activeTab === "homework" && (
-              <div className="split-layout">
-                <div className="panel-card">
-                  <h2 className="panel-title" style={{ marginBottom: "1rem" }}>
-                    {editingHw ? t.teacher.editHomework : t.teacher.createHomework}
-                  </h2>
-                  <form onSubmit={handleHomeworkSubmit}>
-                    {!editingHw && (
-                      <div className="form-field">
-                        <label className="form-label">{t.parent.subject}</label>
-                        <Select className="form-select" required value={hwSubjectId} onChange={(e) => setHwSubjectId(e.target.value)}>
-                          {subjectsForClass.map((s) => (
-                            <option key={s._id} value={s._id}>{s.name}</option>
-                          ))}
-                        </Select>
-                      </div>
-                    )}
-
-                    <div className="form-field">
-                      <label className="form-label" htmlFor="hw-title">{t.teacher.hwTitle}</label>
-                      <input id="hw-title" type="text" required className="form-input" value={hwTitle} onChange={(e) => setHwTitle(e.target.value)} />
-                    </div>
-
-                    <div className="form-field">
-                      <label className="form-label" htmlFor="hw-desc">{t.teacher.hwDesc}</label>
-                      <textarea id="hw-desc" rows={3} className="form-textarea" value={hwDesc} onChange={(e) => setHwDesc(e.target.value)} />
-                    </div>
-
-                    <div className="form-field">
-                      <label className="form-label" htmlFor="hw-due">{t.teacher.hwDueDate}</label>
-                      <input id="hw-due" type="date" className="form-input" value={hwDueDate} onChange={(e) => setHwDueDate(e.target.value)} />
-                    </div>
-
-                    {canUploadMedia && (
-                      <div className="form-field">
-                        <label className="form-label">{t.parent.attachments}</label>
-                        <FileUploader
-                          onUploaded={(res) => setHwAttachments((prev) => [...prev, { title: res.originalName, url: res.url }])}
-                        />
-                        {hwAttachments.length > 0 && (
-                          <div className="attachment-row" style={{ marginTop: "0.5rem" }}>
-                            {hwAttachments.map((att, i) => (
-                              <span key={i} className="attachment-chip">
-                                <FileText size={12} /> {att.title}
-                                <button
-                                  type="button"
-                                  aria-label={t.common.delete}
-                                  onClick={() => setHwAttachments((prev) => prev.filter((_, idx) => idx !== i))}
-                                  style={{ border: "none", background: "transparent", cursor: "pointer", padding: 0 }}
-                                >
-                                  <X size={12} />
-                                </button>
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    <div className="form-actions">
-                      <button type="submit" className="btn-pill-blue">
-                        <Plus size={16} />
-                        <span>{editingHw ? t.common.save : t.teacher.createHomework}</span>
-                      </button>
-                      {editingHw && (
-                        <button type="button" className="btn-outline" onClick={resetHwForm}>
-                          {t.common.cancel}
-                        </button>
-                      )}
-                    </div>
-                  </form>
+              <>
+                <div className="nx-sec-head">
+                  <div className="nx-seg" role="tablist">
+                    <button type="button" role="tab" aria-selected={hwFilter === "all"} className={hwFilter === "all" ? "is-active" : ""} onClick={() => setHwFilter("all")}>
+                      {ar ? "الكل" : "All"} ({homeworkList.length})
+                    </button>
+                    <button type="button" role="tab" aria-selected={hwFilter === "grading"} className={hwFilter === "grading" ? "is-active" : ""} onClick={() => setHwFilter("grading")}>
+                      {ar ? "محتاج تصحيح" : "To grade"} ({toGradeTotal})
+                    </button>
+                  </div>
+                  <button type="button" className="btn-pill-blue" onClick={openCreateHw}>
+                    <Plus size={16} />
+                    <span>{t.teacher.createHomework}</span>
+                  </button>
                 </div>
 
-                <div className="panel-card">
-                  <h2 className="panel-title" style={{ marginBottom: "1rem" }}>
-                    {t.parent.nav.homework} ({homeworkList.length})
-                  </h2>
-                  {homeworkList.length === 0 ? (
-                    <div className="empty-state">{t.common.noData}</div>
-                  ) : (
-                    <div className="pp-stack">
-                      {homeworkList.map((hw) => {
-                        const due = dueInfo(hw.dueDate, ar);
-                        return (
-                          <article key={hw._id} className={`pp-hw ${due?.state ?? ""}`}>
-                            <div className="pp-hw-top">
-                              <span className="pp-tag" style={{ background: "var(--accent-soft)" }}>
-                                {hw.schoolClass?.name} · {hw.subject?.name}
+                {visibleHomework.length === 0 ? (
+                  <div className="empty-state">{t.common.noData}</div>
+                ) : (
+                  <div className="nx-hw-grid">
+                    {visibleHomework.map((hw) => {
+                      const due = dueInfo(hw.dueDate, ar);
+                      const total = hw.studentsCount ?? 0;
+                      const submitted = hw.submittedCount ?? 0;
+                      const graded = hw.gradedCount ?? 0;
+                      const pctGraded = total ? (graded / total) * 100 : 0;
+                      const pctSubmitted = total ? ((submitted - graded) / total) * 100 : 0;
+                      return (
+                        <article key={hw._id} className={`nx-hw ${due?.state ?? ""} ${openHw === hw._id ? "is-open" : ""}`}>
+                          <div className="nx-hw-top">
+                            <span className="nx-hw-tag">{hw.subject?.name}</span>
+                            {due && hw.dueDate && (
+                              <span className={`pp-due ${due.state}`}>
+                                <CalendarClock size={13} /> {formatDate(hw.dueDate, lang)} · {due.label}
                               </span>
-                              {due && hw.dueDate && (
-                                <span className={`pp-due ${due.state}`}>
-                                  <CalendarClock size={13} /> {formatDate(hw.dueDate, lang)} · {due.label}
-                                </span>
-                              )}
-                            </div>
-                            <h3>{hw.title}</h3>
-                            {hw.description && <p>{hw.description}</p>}
+                            )}
+                          </div>
 
-                            {hw.attachments && hw.attachments.length > 0 && (
-                              <div className="attachment-row" style={{ marginBottom: "0.7rem" }}>
-                                {hw.attachments.map((att, i) => (
-                                  <a key={i} href={att.url} target="_blank" rel="noreferrer" className="attachment-chip">
+                          <h3>{hw.title}</h3>
+                          {hw.description && <p>{hw.description}</p>}
+
+                          {hw.attachments && hw.attachments.length > 0 && (
+                            <div className="attachment-row">
+                              {hw.attachments.map((att, i) => (
+                                <a key={i} href={att.url} target="_blank" rel="noreferrer" className="attachment-chip">
+                                  <FileText size={12} /> {att.title}
+                                </a>
+                              ))}
+                            </div>
+                          )}
+
+                          <div className="nx-prog" role="img" aria-label={`${submitted}/${total}`}>
+                            <div className="nx-prog-bar">
+                              <i className="is-graded" style={{ width: `${pctGraded}%` }} />
+                              <i className="is-sub" style={{ width: `${pctSubmitted}%` }} />
+                            </div>
+                            <div className="nx-prog-legend">
+                              <span><i className="is-sub" />{ar ? `سلّم ${submitted} من ${total}` : `${submitted} of ${total} submitted`}</span>
+                              <span><i className="is-graded" />{ar ? `اتصحح ${graded}` : `${graded} graded`}</span>
+                              {hw.maxScore != null && <b>{ar ? "من" : "/"} {hw.maxScore}</b>}
+                            </div>
+                          </div>
+
+                          <div className="nx-hw-actions">
+                            <button
+                              type="button"
+                              className="btn-pill-blue btn-chip"
+                              onClick={() => {
+                                setOpenHw(hw._id);
+                                setTimeout(() => document.getElementById("hw-submissions")?.scrollIntoView({ behavior: "smooth" }), 50);
+                              }}
+                            >
+                              <ClipboardCheck size={14} />
+                              <span>{ar ? "التسليمات والتصحيح" : "Submissions"}</span>
+                            </button>
+                            <button type="button" className="btn-outline btn-chip" onClick={() => openEditHw(hw)}>
+                              <Edit3 size={13} />
+                              <span>{t.common.edit}</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-danger-soft btn-icon-sq"
+                              title={t.common.delete}
+                              aria-label={t.common.delete}
+                              onClick={() => deleteHomework(hw)}
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {openHw && (
+                  <div id="hw-submissions" style={{ marginTop: "1.25rem" }}>
+                    <HomeworkSubmissionsPanel
+                      key={openHw}
+                      homeworkId={openHw}
+                      base="/api/teacher"
+                      onClose={() => {
+                        setOpenHw(null);
+                        loadHomework(); // نحدّث العدادات بعد التصحيح
+                      }}
+                    />
+                  </div>
+                )}
+
+                {/* --------- Drawer: إنشاء / تعديل واجب --------- */}
+                {hwDrawer && (
+                  <div className="nx-drawer-back" onMouseDown={(e) => e.target === e.currentTarget && closeDrawer()}>
+                    <aside className="nx-drawer" role="dialog" aria-modal="true" aria-labelledby="hw-drawer-title">
+                      <div className="modal-head">
+                        <h2 id="hw-drawer-title" className="modal-title">
+                          {editingHw ? t.teacher.editHomework : t.teacher.createHomework}
+                        </h2>
+                        <button type="button" className="modal-close" onClick={closeDrawer} aria-label={t.common.close}>
+                          <X size={20} />
+                        </button>
+                      </div>
+
+                      <form onSubmit={handleHomeworkSubmit}>
+                        {!editingHw && (
+                          <div className="form-field">
+                            <label className="form-label">{t.parent.subject}</label>
+                            <Select className="form-select" required value={hwSubjectId} onChange={(e) => setHwSubjectId(e.target.value)}>
+                              {subjectsForClass.map((s) => (
+                                <option key={s._id} value={s._id}>{s.name}</option>
+                              ))}
+                            </Select>
+                          </div>
+                        )}
+
+                        <div className="form-field">
+                          <label className="form-label" htmlFor="hw-title">{t.teacher.hwTitle}</label>
+                          <input id="hw-title" type="text" required autoFocus className="form-input" value={hwTitle} onChange={(e) => setHwTitle(e.target.value)} />
+                        </div>
+
+                        <div className="form-field">
+                          <label className="form-label" htmlFor="hw-desc">{t.teacher.hwDesc}</label>
+                          <textarea id="hw-desc" rows={4} className="form-textarea" value={hwDesc} onChange={(e) => setHwDesc(e.target.value)} />
+                        </div>
+
+                        <div className="form-grid-2">
+                          <div className="form-field">
+                            <label className="form-label" htmlFor="hw-due">{t.teacher.hwDueDate}</label>
+                            <input id="hw-due" type="date" className="form-input" value={hwDueDate} onChange={(e) => setHwDueDate(e.target.value)} />
+                          </div>
+                          <div className="form-field">
+                            <label className="form-label" htmlFor="hw-max">
+                              {ar ? "الدرجة النهائية (اختياري)" : "Max score (optional)"}
+                            </label>
+                            <input
+                              id="hw-max"
+                              type="number"
+                              inputMode="decimal"
+                              min={1}
+                              step="0.5"
+                              className="form-input"
+                              value={hwMaxScore}
+                              onChange={(e) => setHwMaxScore(e.target.value)}
+                            />
+                          </div>
+                        </div>
+
+                        {canUploadMedia && (
+                          <div className="form-field">
+                            <label className="form-label">{t.parent.attachments}</label>
+                            <FileUploader
+                              onUploaded={(res) => setHwAttachments((prev) => [...prev, { title: res.originalName, url: res.url }])}
+                            />
+                            {hwAttachments.length > 0 && (
+                              <div className="attachment-row" style={{ marginTop: "0.5rem" }}>
+                                {hwAttachments.map((att, i) => (
+                                  <span key={i} className="attachment-chip">
                                     <FileText size={12} /> {att.title}
-                                  </a>
+                                    <button
+                                      type="button"
+                                      aria-label={t.common.delete}
+                                      onClick={() => setHwAttachments((prev) => prev.filter((_, idx) => idx !== i))}
+                                      style={{ border: "none", background: "transparent", cursor: "pointer", padding: 0 }}
+                                    >
+                                      <X size={12} />
+                                    </button>
+                                  </span>
                                 ))}
                               </div>
                             )}
+                          </div>
+                        )}
 
-                            <div className="row-actions">
-                              <button
-                                type="button"
-                                className="btn-outline btn-chip"
-                                onClick={() => {
-                                  setEditingHw(hw);
-                                  setHwTitle(hw.title);
-                                  setHwDesc(hw.description ?? "");
-                                  setHwDueDate(hw.dueDate ? hw.dueDate.slice(0, 10) : "");
-                                  setHwAttachments(hw.attachments ?? []);
-                                  window.scrollTo({ top: 0, behavior: "smooth" });
-                                }}
-                              >
-                                <Edit3 size={13} />
-                                <span>{t.common.edit}</span>
-                              </button>
-                              <button
-                                type="button"
-                                className="btn-danger-soft btn-icon-sq"
-                                title={t.common.delete}
-                                aria-label={t.common.delete}
-                                onClick={() => deleteHomework(hw)}
-                              >
-                                <Trash2 size={14} />
-                              </button>
-                            </div>
-                          </article>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              </div>
+                        <div className="form-actions">
+                          <button type="submit" className="btn-pill-blue">
+                            <Plus size={16} />
+                            <span>{editingHw ? t.common.save : t.teacher.createHomework}</span>
+                          </button>
+                          <button type="button" className="btn-outline" onClick={closeDrawer}>
+                            {t.common.cancel}
+                          </button>
+                        </div>
+                      </form>
+                    </aside>
+                  </div>
+                )}
+              </>
             )}
 
             {/* ------------------------------- Media ------------------------------- */}

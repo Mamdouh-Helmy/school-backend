@@ -1,3 +1,4 @@
+//api/media - GET, POST
 import { z } from "zod";
 import { route, body, query, ok, oid, safeUrl, pagination, escapeRegex, HttpError } from "@/lib/route";
 import { Media, Album } from "@/models";
