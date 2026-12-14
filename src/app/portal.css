@@ -1280,6 +1280,30 @@ html[lang="ar"] .ui-select-content { font-family: var(--font-plexar), var(--font
 .nx-foot-btn:hover { background: #eef1f7; color: var(--navy); }
 .nx-foot-btn.is-danger { color: #be123c; }
 .nx-foot-btn.is-danger:hover { background: #fff1f2; color: #be123c; }
-.nx-foot-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.nx-foot-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; -webkit-clip-path: inset(50%); clip-path: inset(50%); white-space: nowrap; }
 
 .nx-nav-item:focus-visible, .nx-foot-btn:focus-visible { outline: 3px solid var(--blue); outline-offset: -1px; }
+
+
+/* ===============================================================
+   إصلاح الـ responsive — حطه في آخر portal.css
+   =============================================================== */
+
+/* 1) المحتوى المقصوص: عمود الـ grid كان بيتمدد على قد شريط الفصول */
+.portal-content :is(.nx-page, .bx, .pv, .po, .pp-stack, .mc-stack, .rv) { grid-template-columns: minmax(0, 1fr); }
+.portal-content :is(.nx-page, .bx, .pv, .po, .pp-stack, .mc-stack, .rv) > * { min-width: 0; }
+
+/* 2) الهيدر كان منكمش في النص بسبب margin-inline: auto جوه flex */
+.nx-main > .nx-head { width: 100%; }
+
+/* 3) القايمة (z-index: 30) كانت تحت الخلفية الغامقة (45) */
+@media (max-width: 960px) {
+  .nx-side { z-index: 50; }
+}
+
+/* 4) الموبايلات الصغيرة */
+@media (max-width: 420px) {
+  .nx-head { gap: .6rem; padding-inline: .75rem; }
+  .nx-head-title h1 { font-size: 1.3rem; }
+  .pp-chips { flex-wrap: wrap; border-radius: 18px; }
+}
