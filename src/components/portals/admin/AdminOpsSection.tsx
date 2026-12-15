@@ -792,7 +792,7 @@ export function AdminNotesSection() {
   const [typeFilter, setTypeFilter] = useState("");
 
   const load = useCallback(async () => {
-    const qs = typeFilter ? `?type=${typeFilter}` : "";
+    const qs = typeFilter ? `?limit=100&type=${typeFilter}` : "?limit=100";
     const res = await apiFetch<{ items: typeof notes }>(`/api/admin/notes${qs}`);
     setNotes(res.items || []);
   }, [typeFilter]);
