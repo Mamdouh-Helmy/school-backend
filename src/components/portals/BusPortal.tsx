@@ -68,6 +68,8 @@ export function BusPortal({ school }: { school: PublicSchoolInfo }) {
   const ar = lang === "ar";
   const [activeTab, setActiveTab] = useState("scanner");
   const [trip, setTrip] = useState<TripType>("morning_pickup");
+  const [away, setAway] = useState(false); // دوسة على الباص: يروح لآخر الطريق، ودوسة تانية يرجع
+  const [back, setBack] = useState(false); // راجع لورا: نقلب وش الباص
 
   const [busName, setBusName] = useState("");
   const [roster, setRoster] = useState<RosterRow[]>([]);
@@ -90,21 +92,28 @@ export function BusPortal({ school }: { school: PublicSchoolInfo }) {
   const rafRef = useRef<number | null>(null);
   const lastScannedRef = useRef<{ token: string; ts: number } | null>(null);
   const busyScanRef = useRef(false);
+  const tripRef = useRef<TripType>("morning_pickup");
+  const rosterReqRef = useRef(0);
 
   /* ------------------------------ data loading ------------------------------ */
 
   const loadRoster = useCallback(async () => {
+    // طلب جاي من رحلة قديمة (مثلاً مسح خلص بعد ما غيّرت الرحلة)
+    if (trip !== tripRef.current) return;
+    const req = ++rosterReqRef.current;
     setError(null);
     try {
       const data = await apiFetch<{ bus: { id: string; name: string }; rows: RosterRow[] }>(
         `/api/bus/roster?trip=${trip}`
       );
+      if (req !== rosterReqRef.current) return;
       setBusName(data.bus?.name || "");
       setRoster(data.rows || []);
     } catch (err) {
+      if (req !== rosterReqRef.current) return;
       setError(err instanceof Error ? err.message : t.common.errorGeneric);
     } finally {
-      setRosterLoading(false);
+      if (req === rosterReqRef.current) setRosterLoading(false);
     }
   }, [trip, t.common.errorGeneric]);
 
@@ -114,7 +123,12 @@ export function BusPortal({ school }: { school: PublicSchoolInfo }) {
 
   function changeTrip(next: TripType) {
     if (next === trip) return;
+    tripRef.current = next;
     setTrip(next);
+    setRoster([]);
+    setRosterLoading(true);
+    setAway(false);
+    setBack(false);
     setFeedback(null);
     setHistory([]);
     lastScannedRef.current = null;
@@ -299,6 +313,14 @@ export function BusPortal({ school }: { school: PublicSchoolInfo }) {
   const done = total - counts.waiting;
   const pct = total ? Math.round((done / total) * 100) : 0;
   const pf = total ? done / total : 0;
+  const awayPos = pf < 1 ? 1 : 0;
+  const busPos = away ? awayPos : pf;
+
+  // أي تسجيل جديد يرجّع الباص لمكانه الحقيقي
+  useEffect(() => {
+    setAway(false);
+    setBack(false);
+  }, [pf]);
 
   const seatOf = useMemo(
     () => new Map<string, number>(roster.map((r, i): [string, number] => [r.student._id, i + 1])),
@@ -363,6 +385,12 @@ export function BusPortal({ school }: { school: PublicSchoolInfo }) {
     { id: "roster", label: t.bus.nav.roster, icon: <Users size={18} /> },
   ];
 
+  function driveBus() {
+    const target = away ? pf : awayPos;
+    setBack(target < busPos);
+    setAway(!away);
+  }
+
   /* --------------------------------- render --------------------------------- */
 
   return (
@@ -414,13 +442,21 @@ export function BusPortal({ school }: { school: PublicSchoolInfo }) {
               </div>
             </div>
 
-            <div className="bx-road" style={{ ["--pf" as string]: pf } as CSSProperties}>
+            <div className="bx-road" style={{ ["--pf" as string]: busPos } as CSSProperties}>
               <span className="bx-end" aria-hidden="true">{isMorning ? <Home size={20} /> : <School size={20} />}</span>
               <div className="bx-lane">
-                <div className="bx-rider">
+                <button
+                  type="button"
+                  className={`bx-rider${back ? " is-back" : ""}`}
+                  onClick={driveBus}
+                  onTransitionEnd={(e) => {
+                    if (e.target === e.currentTarget) setBack(false);
+                  }}
+                  aria-label={ar ? `حرّك الباص، تم تسجيل ${pct}%` : `Drive the bus, ${pct}% recorded`}
+                >
                   <span className="bx-bubble">{pct}%</span>
                   <BusArt />
-                </div>
+                </button>
               </div>
               <span className="bx-end" aria-hidden="true">{isMorning ? <School size={20} /> : <Home size={20} />}</span>
             </div>

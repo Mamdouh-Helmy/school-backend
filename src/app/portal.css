@@ -1658,3 +1658,65 @@ html[lang="ar"] .mc-lb { font-family: var(--font-plexar), var(--font-jakarta), s
 .tp button[aria-current="page"] { background: #ffe47e; border-color: var(--navy); box-shadow: 3px 3px 0 var(--navy); }
 .tp button:disabled { opacity: .4; cursor: default; }
 .tp button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+
+/* الصقه في آخر portals.css مكان النسخة القديمة من الملف ده */
+
+/* ---------- الباص: دوسة يروح، ودوسة يرجع ---------- */
+.bx-rider { --rw: 86px; width: var(--rw); padding: 0; background: none; border: 0; cursor: pointer; font: inherit; color: inherit; inset-inline-start: calc((100% - var(--rw)) * var(--pf, 0)); }
+.bx-rider:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; border-radius: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  .bx-rider { transition: inset-inline-start 1.6s ease-in-out; }
+  .bx-rider.is-back svg { scale: calc(-1 * var(--m)) 1; }
+}
+
+/* ---------- الكاميرا: أصغر (340px ومستطيلة 4:3) ---------- */
+.bx-grid { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); }
+.bx-validator { max-width: 340px; padding: .75rem; border-radius: 22px; }
+.bx-v-screen { aspect-ratio: 4 / 3; }
+.bx-v-idle { padding: .75rem; }
+.bx-ret { inset: 12% 21%; }
+@media (max-width: 960px) {
+  .bx-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- موبايل ---------- */
+@media (max-width: 640px) {
+  /* .nx-content .panel-card في آخر الملف كانت بتلغي padding الموبايل */
+  .nx-content .panel-card { padding: 1.1rem; margin-bottom: 1rem; border-radius: 16px; }
+  .nx-content .panel-card::before { inset-inline-start: 1rem; width: 60px; }
+  .nx-content .bx .panel-card { margin-bottom: 0; }
+  .nx-content .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+}
+
+@media (max-width: 560px) {
+  .bx { gap: .9rem; }
+  .bx-hero { padding: .9rem .75rem; border-radius: 20px; }
+
+  /* رقم الباص فوق، وتحته زرارين الرحلة جنب بعض */
+  .bx-hero-top { flex-direction: column; align-items: stretch; gap: .75rem; }
+  .bx-hero-top > div:first-child { align-self: flex-start; max-width: calc(100% - 70px); }
+  .bx-trips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: 16px; }
+  .bx-trip { flex-direction: column; gap: .2rem; padding: .45rem .3rem; font-size: .74rem; line-height: 1.5; text-align: center; border-radius: 12px; }
+
+  /* الشمس كانت بتيجي ورا الزراير */
+  .bx-sun, .is-pm .bx-sun { top: 18px; inset-inline-end: 1.1rem; width: 40px; height: 40px; }
+  .bx-sun { box-shadow: 0 0 0 8px rgba(255, 210, 74, .35); }
+  .is-pm .bx-sun { box-shadow: 0 0 0 8px rgba(255, 138, 76, .35); }
+  .bx-cloud { display: none; }
+
+  .bx-road { gap: .35rem; margin-top: 2.3rem; }
+  .bx-end { width: 36px; height: 36px; }
+  .bx-rider { --rw: 68px; }
+  .bx-meta { font-size: .72rem; }
+
+  .bx-stats { gap: .6rem; }
+  .bx-stat { padding: .7rem; }
+  .bx-stat small { line-height: 1.4; }
+
+  .bx-validator { padding: .7rem; border-radius: 20px; box-shadow: 4px 4px 0 rgba(7, 23, 61, .35); }
+  .bx-v-foot > button { width: 100%; justify-content: center; }
+
+  /* خانة الإدخال اليدوي كانت بتتفعص بسبب flex: 1 في العمود */
+  .bx-manual .form-input { flex: none; width: 100%; min-height: 44px; }
+}
