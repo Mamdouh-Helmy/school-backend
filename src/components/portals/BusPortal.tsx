@@ -68,8 +68,6 @@ export function BusPortal({ school }: { school: PublicSchoolInfo }) {
   const ar = lang === "ar";
   const [activeTab, setActiveTab] = useState("scanner");
   const [trip, setTrip] = useState<TripType>("morning_pickup");
-  const [away, setAway] = useState(false); // دوسة على الباص: يروح لآخر الطريق، ودوسة تانية يرجع
-  const [back, setBack] = useState(false); // راجع لورا: نقلب وش الباص
 
   const [busName, setBusName] = useState("");
   const [roster, setRoster] = useState<RosterRow[]>([]);
@@ -127,8 +125,6 @@ export function BusPortal({ school }: { school: PublicSchoolInfo }) {
     setTrip(next);
     setRoster([]);
     setRosterLoading(true);
-    setAway(false);
-    setBack(false);
     setFeedback(null);
     setHistory([]);
     lastScannedRef.current = null;
@@ -313,14 +309,6 @@ export function BusPortal({ school }: { school: PublicSchoolInfo }) {
   const done = total - counts.waiting;
   const pct = total ? Math.round((done / total) * 100) : 0;
   const pf = total ? done / total : 0;
-  const awayPos = pf < 1 ? 1 : 0;
-  const busPos = away ? awayPos : pf;
-
-  // أي تسجيل جديد يرجّع الباص لمكانه الحقيقي
-  useEffect(() => {
-    setAway(false);
-    setBack(false);
-  }, [pf]);
 
   const seatOf = useMemo(
     () => new Map<string, number>(roster.map((r, i): [string, number] => [r.student._id, i + 1])),
@@ -385,12 +373,6 @@ export function BusPortal({ school }: { school: PublicSchoolInfo }) {
     { id: "roster", label: t.bus.nav.roster, icon: <Users size={18} /> },
   ];
 
-  function driveBus() {
-    const target = away ? pf : awayPos;
-    setBack(target < busPos);
-    setAway(!away);
-  }
-
   /* --------------------------------- render --------------------------------- */
 
   return (
@@ -442,21 +424,14 @@ export function BusPortal({ school }: { school: PublicSchoolInfo }) {
               </div>
             </div>
 
-            <div className="bx-road" style={{ ["--pf" as string]: busPos } as CSSProperties}>
+            <div className="bx-road" style={{ ["--pf" as string]: pf } as CSSProperties}>
               <span className="bx-end" aria-hidden="true">{isMorning ? <Home size={20} /> : <School size={20} />}</span>
               <div className="bx-lane">
-                <button
-                  type="button"
-                  className={`bx-rider${back ? " is-back" : ""}`}
-                  onClick={driveBus}
-                  onTransitionEnd={(e) => {
-                    if (e.target === e.currentTarget) setBack(false);
-                  }}
-                  aria-label={ar ? `حرّك الباص، تم تسجيل ${pct}%` : `Drive the bus, ${pct}% recorded`}
-                >
+                {/* key: تغيير الرحلة يبدأ المشوار من الأول */}
+                <div key={trip} className="bx-rider">
                   <span className="bx-bubble">{pct}%</span>
                   <BusArt />
-                </button>
+                </div>
               </div>
               <span className="bx-end" aria-hidden="true">{isMorning ? <School size={20} /> : <Home size={20} />}</span>
             </div>

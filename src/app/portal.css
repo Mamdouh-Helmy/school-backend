@@ -1660,14 +1660,22 @@ html[lang="ar"] .mc-lb { font-family: var(--font-plexar), var(--font-jakarta), s
 .tp button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 
 
+
+
+
+
+
 /* الصقه في آخر portals.css مكان النسخة القديمة من الملف ده */
 
-/* ---------- الباص: دوسة يروح، ودوسة يرجع ---------- */
-.bx-rider { --rw: 86px; width: var(--rw); padding: 0; background: none; border: 0; cursor: pointer; font: inherit; color: inherit; inset-inline-start: calc((100% - var(--rw)) * var(--pf, 0)); }
-.bx-rider:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; border-radius: 12px; }
+/* ---------- الباص: ماشي على طول من أول الطريق لآخره ---------- */
+.bx-rider { --rw: 86px; width: var(--rw); inset-inline-start: calc((100% - var(--rw)) * var(--pf, 0)); }
 @media (prefers-reduced-motion: no-preference) {
-  .bx-rider { transition: inset-inline-start 1.6s ease-in-out; }
-  .bx-rider.is-back svg { scale: calc(-1 * var(--m)) 1; }
+  .bx-rider { animation: bx-drive 6s linear infinite; }
+}
+@keyframes bx-drive {
+  0% { inset-inline-start: 0; opacity: 0; }
+  8%, 92% { opacity: 1; }
+  100% { inset-inline-start: calc(100% - var(--rw)); opacity: 0; }
 }
 
 /* ---------- الكاميرا: أصغر (340px ومستطيلة 4:3) ---------- */
