@@ -68,6 +68,7 @@ export function BusPortal({ school }: { school: PublicSchoolInfo }) {
   const ar = lang === "ar";
   const [activeTab, setActiveTab] = useState("scanner");
   const [trip, setTrip] = useState<TripType>("morning_pickup");
+  const [run, setRun] = useState(0); // كل دوسة على زرار رحلة = مشوار جديد للباص
 
   const [busName, setBusName] = useState("");
   const [roster, setRoster] = useState<RosterRow[]>([]);
@@ -120,6 +121,7 @@ export function BusPortal({ school }: { school: PublicSchoolInfo }) {
   }, [loadRoster]);
 
   function changeTrip(next: TripType) {
+    setRun((n) => n + 1); // حتى لو دوست على نفس الرحلة
     if (next === trip) return;
     tripRef.current = next;
     setTrip(next);
@@ -427,8 +429,8 @@ export function BusPortal({ school }: { school: PublicSchoolInfo }) {
             <div className="bx-road" style={{ ["--pf" as string]: pf } as CSSProperties}>
               <span className="bx-end" aria-hidden="true">{isMorning ? <Home size={20} /> : <School size={20} />}</span>
               <div className="bx-lane">
-                {/* key: تغيير الرحلة يبدأ المشوار من الأول */}
-                <div key={trip} className="bx-rider">
+                {/* key: يبدأ المشوار من الأول */}
+                <div key={run} className="bx-rider">
                   <span className="bx-bubble">{pct}%</span>
                   <BusArt />
                 </div>

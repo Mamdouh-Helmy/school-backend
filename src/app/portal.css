@@ -1667,15 +1667,14 @@ html[lang="ar"] .mc-lb { font-family: var(--font-plexar), var(--font-jakarta), s
 
 /* الصقه في آخر portals.css مكان النسخة القديمة من الملف ده */
 
-/* ---------- الباص: ماشي على طول من أول الطريق لآخره ---------- */
+/* ---------- الباص: مشوار واحد ويقف في الآخر ---------- */
 .bx-rider { --rw: 86px; width: var(--rw); inset-inline-start: calc((100% - var(--rw)) * var(--pf, 0)); }
 @media (prefers-reduced-motion: no-preference) {
-  .bx-rider { animation: bx-drive 6s linear infinite; }
+  .bx-rider { animation: bx-drive 4s ease-in-out forwards; }
 }
 @keyframes bx-drive {
-  0% { inset-inline-start: 0; opacity: 0; }
-  8%, 92% { opacity: 1; }
-  100% { inset-inline-start: calc(100% - var(--rw)); opacity: 0; }
+  from { inset-inline-start: 0; }
+  to { inset-inline-start: calc(100% - var(--rw)); }
 }
 
 /* ---------- الكاميرا: أصغر (340px ومستطيلة 4:3) ---------- */
