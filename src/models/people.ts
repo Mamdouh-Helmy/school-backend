@@ -18,6 +18,8 @@ const userSchema = makeSchema(
     failedAttempts: { type: Number, default: 0 },
     lockedUntil: { type: Date, default: null },
     lastLoginAt: Date,
+    // كلمات الاسم بعد التطبيع، للبحث السريع (prefix) باستخدام index
+    nameTokens: { type: [String], default: undefined, select: false, index: true },
   },
   { timestamps: true }
 );
@@ -35,6 +37,8 @@ const studentSchema = makeSchema(
     dateOfBirth: Date,
     qrToken: { type: String, required: true, unique: true },
     status: { type: String, enum: ["active", "suspended"], default: "active" },
+    // كلمات الاسم بعد التطبيع، للبحث السريع (prefix) باستخدام index
+    nameTokens: { type: [String], default: undefined, select: false, index: true },
   },
   { timestamps: true }
 );

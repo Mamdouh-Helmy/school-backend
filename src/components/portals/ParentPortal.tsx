@@ -14,6 +14,7 @@ import { MediaGalleryView } from "@/components/shared/MediaGalleryView";
 import { Select } from "@/components/shared/Select";
 import { ParentOverview } from "@/components/portals/ParentOverview";
 import { HomeworkSubmitBox } from "@/components/portals/HomeworkSubmitBox";
+import { HomeworkCard } from "@/components/portals/HomeworkCard";
 
 interface StudentProfile {
   _id: string; studentCode: string; fullName: string;
@@ -390,71 +391,21 @@ export function ParentPortal({ school }: { school: PublicSchoolInfo }) {
               </PageHead>
               {loading && homework.length === 0 ? skeleton : shownHomework.length === 0 ? noData : (
                 <div className="pp-stack">
-                  {shownHomework.map((hw) => {
-                    const st = hwState(hw);
-                    const sub = hw.submission;
-                    const graded = sub?.status === "graded";
-                    return (
-                      <article key={hw._id} className={`pp-hw is-${st}`}>
-                        <div className="pp-hw-top">
-                          <span className="pp-tag" style={{ background: tint(hw.subject?.name ?? "") }}>{hw.subject?.name || "—"}</span>
-                          <span className={`pp-due is-${st}`}>
-                            <Clock size={13} /> {hwLabel(hw)}
-                            {hw.dueDate && ` · ${formatDate(hw.dueDate, lang)}`}
-                          </span>
-                        </div>
-                        <h3>{hw.title}</h3>
-                        {hw.description && <p>{hw.description}</p>}
-
-                        {/* نتيجة التصحيح */}
-                        {graded && (
-                          <div className="pp-stat" style={{ marginTop: "0.6rem" }}>
-                            <small>{ar ? "درجتك" : "Your score"}</small>
-                            <b>{sub?.score}{hw.maxScore != null ? ` / ${hw.maxScore}` : ""}</b>
-                          </div>
-                        )}
-                        {sub?.teacherNote && (
-                          <p style={{ marginTop: "0.4rem", fontSize: "0.86rem" }}>
-                            <strong>{ar ? "ملاحظة المدرس: " : "Teacher note: "}</strong>{sub.teacherNote}
-                          </p>
-                        )}
-
-                        {/* التسليم */}
-                        {!graded && (
-                          <>
-                            {sub && editingHw !== hw._id ? (
-                              <button type="button" className="btn-outline" style={{ marginTop: "0.6rem" }} onClick={() => setEditingHw(hw._id)}>
-                                {ar ? "تعديل التسليم" : "Edit submission"}
-                              </button>
-                            ) : editingHw === hw._id || !sub ? (
-                              <HomeworkSubmitBox
-                                homeworkId={hw._id}
-                                initial={sub}
-                                onDone={() => {
-                                  setEditingHw(null);
-                                  loadAll();
-                                }}
-                              />
-                            ) : null}
-                          </>
-                        )}
-
-                        <footer>
-                          <small>{[hw.teacher?.name, formatDate(hw.createdAt, lang)].filter(Boolean).join(" · ")}</small>
-                          {hw.attachments && hw.attachments.length > 0 && (
-                            <div className="attachment-row">
-                              {hw.attachments.map((att, idx) => (
-                                <a key={idx} href={att.url} target="_blank" rel="noreferrer" className="attachment-chip" style={{ color: "var(--blue)" }}>
-                                  <Paperclip size={13} />
-                                  <span>{att.title}</span>
-                                </a>
-                              ))}
-                            </div>
-                          )}
-                        </footer>
-                      </article>
-                    );
-                  })}
+                  {shownHomework.map((hw) => (
+                    <HomeworkCard
+                      key={hw._id}
+                      hw={hw}
+                      state={hwState(hw)}
+                      label={hwLabel(hw)}
+                      tint={tint(hw.subject?.name ?? "")}
+                      editing={editingHw === hw._id}
+                      onEdit={() => setEditingHw(hw._id)}
+                      onDone={() => {
+                        setEditingHw(null);
+                        loadAll();
+                      }}
+                    />
+                  ))}
                 </div>
               )}
             </div>

@@ -1,3 +1,4 @@
+//api/parent/homework/route.ts
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { route, ok } from "@/lib/route";
 import { Homework, HomeworkSubmission } from "@/models";

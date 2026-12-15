@@ -1,3 +1,4 @@
+//api/albums/route.ts
 import { z } from "zod";
 import { route, body, query, ok, HttpError, escapeRegex } from "@/lib/route";
 import { Album, Media } from "@/models";

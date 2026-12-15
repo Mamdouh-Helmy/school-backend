@@ -1,3 +1,4 @@
+//api/uploads/presign/route.ts
 import { z } from "zod";
 import { route, body, ok, HttpError } from "@/lib/route";
 import { canUpload, createPresignedUpload, validateUploadMeta } from "@/lib/storage";

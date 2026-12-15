@@ -1,0 +1,76 @@
+/* components media (mv-) — استورده بعد portals.css */
+.mv { display: grid; gap: 1.25rem; min-width: 0; }
+.mv > * { min-width: 0; margin-bottom: 0; }
+
+.mv-albums { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 1.8rem 1.4rem; }
+.mv-album { position: relative; }
+.mv-album > button { display: grid; gap: .2rem; width: 100%; padding: 0; font: inherit; text-align: start; color: var(--navy); background: none; border: 0; cursor: pointer; }
+.mv-album strong { font: 700 1.1rem/1.5 var(--f-display); overflow-wrap: anywhere; }
+.mv-album small { color: var(--muted); font-weight: 700; }
+.mv-pile { position: relative; display: block; aspect-ratio: 4 / 3; margin-bottom: .8rem; }
+.mv-pile > span { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; background: var(--accent-soft); border: 6px solid #fff; border-radius: 6px; box-shadow: 0 10px 22px -10px rgba(7, 23, 61, .45); transition: rotate .25s, translate .25s; }
+.mv-pile > span:nth-child(1) { z-index: 3; }
+.mv-pile > span:nth-child(2) { z-index: 2; rotate: 5deg; }
+.mv-pile > span:nth-child(3) { rotate: -5deg; }
+.mv-pile :is(img, video) { width: 100%; height: 100%; object-fit: cover; }
+.mv-album > button:hover .mv-pile > span:nth-child(2) { rotate: 9deg; translate: 8px 0; }
+.mv-album > button:hover .mv-pile > span:nth-child(3) { rotate: -9deg; translate: -8px 0; }
+
+.mv-actions { position: absolute; z-index: 4; top: .7rem; inset-inline-start: .7rem; display: flex; gap: .35rem; }
+.mv-actions button, .mv-full, .mv-nav { display: grid; place-items: center; width: 36px; height: 36px; color: var(--navy); background: #fff; border: 0; border-radius: 50%; box-shadow: 0 4px 12px rgba(0, 0, 0, .25); cursor: pointer; }
+.mv-actions button:hover, .mv-full:hover, .mv-nav:hover { background: var(--accent); }
+.mv-actions .is-danger { color: #dc2626; }
+.mv :is(button, a):focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+.mv-head { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; }
+.mv-head-text { flex: 1; min-width: 180px; }
+.mv-head h2 { margin: 0; font: 700 1.7rem/1.4 var(--f-display); color: var(--navy); overflow-wrap: anywhere; }
+.mv-head p { margin: 0; color: var(--muted); font-weight: 700; font-size: .84rem; }
+.mv-switch { justify-self: start; }
+.mv-switch button { display: inline-flex; align-items: center; gap: .35rem; }
+
+.mv-show { display: grid; gap: .7rem; min-width: 0; padding: .7rem; background: var(--navy); border-radius: 26px; }
+.mv-stage { position: relative; height: clamp(280px, 62vh, 600px); overflow: hidden; background: #040d26; border-radius: 18px; }
+.mv-blur { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(34px) brightness(.55); scale: 1.2; }
+.mv-main { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.mv-nav { position: absolute; z-index: 3; top: 50%; translate: 0 -50%; width: 44px; height: 44px; }
+.mv-nav.is-prev { inset-inline-start: .7rem; }
+.mv-nav.is-next { inset-inline-end: .7rem; }
+.mv-full { position: absolute; z-index: 3; top: .7rem; inset-inline-end: .7rem; }
+.mv-count { position: absolute; z-index: 3; top: 1rem; left: 50%; translate: -50% 0; padding: .1rem .8rem; font-weight: 800; font-size: .8rem; color: var(--navy); background: var(--accent); border-radius: 999px; }
+.mv-thumbs { display: flex; gap: .45rem; overflow-x: auto; padding: .2rem; scrollbar-width: thin; }
+.mv-thumbs button { position: relative; flex: none; display: grid; place-items: center; width: 82px; height: 62px; padding: 0; overflow: hidden; color: var(--accent); background: #000; border: 3px solid transparent; border-radius: 12px; opacity: .55; cursor: pointer; }
+.mv-thumbs button.is-active { opacity: 1; border-color: var(--accent); }
+.mv-thumbs :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.mv-thumbs svg { position: relative; }
+
+.mv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(45%, 190px), 1fr)); grid-auto-flow: dense; gap: .7rem; }
+.mv-tile { position: relative; aspect-ratio: 1; min-width: 0; }
+.mv-tile:nth-child(7n+1) { grid-area: span 2 / span 2; }
+.mv-open { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; overflow: hidden; background: var(--navy); border: 0; border-radius: 18px; cursor: zoom-in; }
+.mv-open :is(img, video) { width: 100%; height: 100%; object-fit: cover; transition: scale .35s; }
+.mv-open:hover :is(img, video) { scale: 1.06; }
+.mv-play { position: absolute; inset: 0; margin: auto; display: grid; place-items: center; width: 48px; height: 48px; color: var(--navy); background: var(--accent); border-radius: 50%; }
+.mv-tag { position: absolute; bottom: .55rem; inset-inline-start: .55rem; max-width: calc(100% - 1.1rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: .1rem .65rem; font-size: .72rem; font-weight: 800; color: var(--navy); background: rgba(255, 255, 255, .92); border-radius: 999px; }
+
+.mv-docs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: .7rem; }
+.mv-doc { display: flex; align-items: center; gap: .5rem; padding: .6rem .8rem; background: var(--paper-soft); border: 1px solid var(--line); border-radius: 16px; }
+.mv-doc a { flex: 1; display: flex; align-items: center; gap: .7rem; min-width: 0; color: var(--navy); text-decoration: none; }
+.mv-doc a > span { flex: 1; display: grid; }
+.mv-doc small { color: var(--muted); }
+.mv-doc .mv-actions { position: static; }
+
+.mv-edit-prev { display: grid; place-items: center; height: 220px; overflow: hidden; color: #475569; background: #040d26; border-radius: 16px; }
+.mv-edit-prev :is(img, video) { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.mv-edit-file { display: flex; flex-wrap: wrap; gap: .5rem; margin: .7rem 0 1rem; }
+.mv-edit-file label { position: relative; cursor: pointer; }
+.mv-edit-file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.mv-edit-file label:focus-within { outline: 3px solid var(--blue); }
+
+@media (max-width: 560px) {
+  .mv-stage { height: 52vh; }
+  .mv-nav { width: 36px; height: 36px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mv-pile > span, .mv-open :is(img, video) { transition: none; }
+}

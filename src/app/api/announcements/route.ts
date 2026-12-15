@@ -1,3 +1,4 @@
+//api/announcements/route.ts
 import { z } from "zod";
 import { route, body, query, ok, oid, safeUrl, HttpError } from "@/lib/route";
 import { Announcement, Student, SchoolClass, ANNOUNCEMENT_TYPES } from "@/models";

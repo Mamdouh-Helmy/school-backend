@@ -1,4 +1,4 @@
-//api/exams - GET, POST
+//api/controller/exams/route.ts
 import { z } from "zod";
 import { route, body, query, ok, oid, HttpError } from "@/lib/route";
 import { Exam, SchoolClass, Subject, Student } from "@/models";
@@ -26,6 +26,9 @@ export const POST = route(["controller", "admin"], async (req, { user }) => {
     title: "موعد امتحان جديد",
     body: data.title,
     link: "/parent/exams",
+    // بنربط الإشعار بالامتحان عشان يتمسح معاه
+    entity: "Exam",
+    entityId: String(exam._id),
   });
   await audit(user.id, "exam_created", "Exam", exam._id, { after: data }, req);
   return ok({ exam }, 201);

@@ -2251,3 +2251,63 @@ html[lang="ar"] .lp-lg-field label { letter-spacing: 0; }
   .lp-lg-pencil { display: none; }
 }
 
+
+.lp-links a:not(.lp-btn) {
+  position: relative;
+  padding: 8px 14px;
+  border-radius: 999px;
+  transition: color .25s ease, background-color .25s ease;
+}
+
+/* الخط اللي بيتمدد من النص */
+.lp-links a:not(.lp-btn)::after {
+  content: "";
+  position: absolute;
+  inset-inline: 14px;
+  bottom: 3px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--lp-accent, #d97706);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform .3s cubic-bezier(.2, .8, .2, 1);
+}
+
+.lp-links a:not(.lp-btn):hover {
+  background: color-mix(in srgb, var(--lp-navy, #1f2a44) 6%, transparent);
+}
+
+.lp-links a.is-active {
+  color: var(--lp-navy, #1f2a44);
+  font-weight: 700;
+  background: color-mix(in srgb, var(--lp-accent, #d97706) 12%, transparent);
+}
+
+.lp-links a.is-active::after {
+  transform: scaleX(1);
+}
+
+/* موبايل: بدل الخط، شريط جانبي */
+@media (max-width: 860px) {
+  .lp-links a:not(.lp-btn)::after {
+    inset-inline: auto;
+    inset-inline-start: 0;
+    top: 20%;
+    bottom: 20%;
+    width: 3px;
+    height: auto;
+    transform: scaleY(0);
+  }
+  .lp-links a.is-active::after {
+    transform: scaleY(1);
+  }
+}
+
+/* عشان الهيدر الثابت ما يغطيش عنوان السكشن */
+#day, #stages, #features, #courtyard {
+  scroll-margin-top: 80px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-links a::after { transition: none; }
+}

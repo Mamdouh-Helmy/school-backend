@@ -12,6 +12,7 @@ import {
 } from "next/font/google";
 import "./globals.css";
 import "./portal.css";
+import "./media.css";
 import { Providers } from "@/components/Providers";
 import { ThemeStyle } from "@/components/ThemeStyle";
 import { LocationGate } from "@/components/LocationGate";

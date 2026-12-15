@@ -1,415 +1,435 @@
 "use client";
 
-import { useEffect, useState, useCallback, type FormEvent } from "react";
-import { Copy, Edit3, Plus, Printer, QrCode, RefreshCw, Trash2, X } from "lucide-react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { ChevronLeft, ChevronRight, Copy, Edit3, Plus, Printer, QrCode, RefreshCw, Search, Trash2, X } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch } from "@/lib/api";
+import { bare, words } from "@/lib/search";
 import { useConfirm } from "@/components/shared/ConfirmDialog";
-
 import { Select } from "@/components/shared/Select";
-export interface AdminClassOption {
-  _id: string;
-  name: string;
-  grade: string;
-  year: string;
-}
+import { ProfileModal } from "./ProfileModal";
 
-export interface AdminBusOption {
-  _id: string;
-  name: string;
-  plate?: string;
-}
+export interface AdminClassOption { _id: string; name: string; grade: string; year: string }
+export interface AdminBusOption { _id: string; name: string; plate?: string }
 
-interface AdminStudentItem {
+interface Student {
   _id: string;
+  user: string;
   studentCode: string;
   fullName: string;
   guardianName?: string;
   guardianPhone?: string;
-  dateOfBirth?: string;
   status: "active" | "suspended";
   schoolClass?: { _id: string; name: string; grade: string };
   bus?: { _id: string; name: string } | null;
 }
 
-const PAGE_SIZE = 25;
+type Creds = { username: string; password: string };
+
+const EMPTY = { fullName: "", schoolClass: "", bus: "", guardianName: "", guardianPhone: "", dateOfBirth: "", status: "active" };
+const HUES = ["#ffe47e", "#ffd9e4", "#d6f5ea", "#dbe8ff", "#efe3c8", "#e5dcff"];
+const hue = (s: string) => HUES[Array.from(s).reduce((n, c) => n + c.charCodeAt(0), 0) % HUES.length];
+
+const styles = `
+.sx-search{position:relative;display:flex;align-items:center;margin-bottom:.8rem}
+.sx-search>svg{position:absolute;inset-inline-start:1.1rem;color:var(--muted);pointer-events:none}
+.sx-search input{width:100%;min-height:54px;padding-block:.6rem;padding-inline:3rem;font:700 1rem var(--f-body);color:var(--navy);background:#fff;border:2px solid var(--navy);border-radius:999px;box-shadow:4px 4px 0 var(--navy);outline:0}
+.sx-search input:focus{box-shadow:4px 4px 0 var(--accent)}
+.sx-search button{position:absolute;inset-inline-end:.7rem;display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:var(--accent-soft);color:var(--navy);cursor:pointer}
+.sx-filters{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;margin-bottom:1rem}
+.sx-chip{padding:.4rem .95rem;font:800 .8rem var(--f-body);color:var(--navy);background:#fff;border:1.5px solid var(--line);border-radius:999px;cursor:pointer}
+.sx-chip.is-on{background:var(--navy);border-color:var(--navy);color:#fff}
+.sx-bus{margin-inline-start:auto;width:180px}
+.sx-list{display:grid;gap:.55rem;margin:0;padding:0;list-style:none;transition:opacity .15s}
+.sx-list.is-loading{opacity:.55}
+.sx-row{display:grid;grid-template-columns:46px minmax(0,1.6fr) minmax(0,1fr) auto auto;gap:.9rem;align-items:center;padding:.7rem .9rem;background:#fff;border:1px solid var(--line);border-inline-start:6px solid var(--c);border-radius:16px}
+.sx-row:hover{border-color:var(--navy);border-inline-start-color:var(--c)}
+.sx-av{display:grid;place-items:center;width:46px;height:46px;font:800 1.1rem var(--f-display);color:var(--navy);background:var(--c);border-radius:50%}
+.sx-name{padding:0;border:0;background:none;font:800 .98rem var(--f-body);color:var(--navy);text-align:start;cursor:pointer}
+.sx-name mark{background:#ffe47e;color:inherit;border-radius:4px}
+.sx-sub{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.2rem;font-size:.76rem;font-weight:700;color:var(--muted)}
+.sx-actions{display:flex;gap:.35rem}
+.sx-actions button{display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:50%;cursor:pointer}
+.sx-pager{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;justify-content:space-between;margin-top:1.1rem;font-size:.82rem;font-weight:700;color:var(--muted)}
+.sx-pages{display:flex;gap:.3rem;align-items:center}
+.sx-pages button{display:grid;place-items:center;min-width:36px;height:36px;font:800 .82rem var(--f-body);color:var(--navy);background:#fff;border:1.5px solid var(--line);border-radius:10px;cursor:pointer}
+.sx-pages button.is-on{background:var(--accent);border-color:var(--navy)}
+.sx-pages button:disabled{opacity:.4;cursor:not-allowed}
+.sx-size{display:flex;gap:.5rem;align-items:center}
+@media(max-width:720px){
+  .sx-row{grid-template-columns:46px minmax(0,1fr) auto}
+  .sx-info,.sx-actions{grid-column:1/-1}
+  .sx-bus{width:100%;margin:0}
+}
+`;
+
+/** يعلّم الكلمات المطابقة للبحث في الاسم */
+function Highlight({ text, term }: { text: string; term: string }) {
+  const tokens = words(term).map(bare);
+  return (
+    <>
+      {text.split(/(\s+)/).map((part, i) => {
+        const w = words(part)[0];
+        return w && tokens.some((t) => bare(w).includes(t)) ? <mark key={i}>{part}</mark> : part;
+      })}
+    </>
+  );
+}
 
 export function AdminStudentsSection() {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
+  const ar = lang === "ar";
+  const L = (a: string, e: string) => (ar ? a : e);
+  const fmt = (n: number) => n.toLocaleString(ar ? "ar-EG" : "en-US");
   const confirm = useConfirm();
-  const [students, setStudents] = useState<AdminStudentItem[]>([]);
+
+  const [students, setStudents] = useState<Student[]>([]);
   const [classes, setClasses] = useState<AdminClassOption[]>([]);
   const [buses, setBuses] = useState<AdminBusOption[]>([]);
-  const [q, setQ] = useState("");
-  const [filterClass, setFilterClass] = useState("");
-  const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [version, setVersion] = useState(0);
 
-  // Form (بيظهر في مودال)
+  const [q, setQ] = useState("");
+  const [term, setTerm] = useState("");
+  const [filterClass, setFilterClass] = useState("");
+  const [filterBus, setFilterBus] = useState("");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+
+  const [form, setForm] = useState(EMPTY);
   const [formOpen, setFormOpen] = useState(false);
-  const [editing, setEditing] = useState<AdminStudentItem | null>(null);
-  const [fullName, setFullName] = useState("");
-  const [schoolClass, setSchoolClass] = useState("");
-  const [bus, setBus] = useState("");
-  const [guardianName, setGuardianName] = useState("");
-  const [guardianPhone, setGuardianPhone] = useState("");
-  const [dateOfBirth, setDateOfBirth] = useState("");
-  const [status, setStatus] = useState<"active" | "suspended">("active");
-
-  // Modals
-  const [credentialsModal, setCredentialsModal] = useState<{ username: string; password: string } | null>(null);
+  const [editing, setEditing] = useState<Student | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [creds, setCreds] = useState<Creds | null>(null);
   const [copied, setCopied] = useState(false);
-  const [qrStudent, setQrStudent] = useState<AdminStudentItem | null>(null);
+  const [qrStudent, setQrStudent] = useState<Student | null>(null);
   const [qrBust, setQrBust] = useState(0);
-
+  const [profileId, setProfileId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  const loadData = useCallback(async () => {
-    setError(null);
-    try {
-      const qs = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE) });
-      if (q.trim()) qs.set("q", q.trim());
-      if (filterClass) qs.set("schoolClass", filterClass);
-
-      const [stRes, clsRes, busRes] = await Promise.all([
-        apiFetch<{ items: AdminStudentItem[]; total: number }>(`/api/admin/students?${qs.toString()}`),
-        apiFetch<{ items: AdminClassOption[] }>("/api/admin/classes"),
-        apiFetch<{ items: AdminBusOption[] }>("/api/admin/buses"),
-      ]);
-      setStudents(stRes.items || []);
-      setTotal(stRes.total || 0);
-      const clsList = clsRes.items || [];
-      setClasses(clsList);
-      setBuses(busRes.items || []);
-      if (clsList.length > 0 && !schoolClass) setSchoolClass(clsList[0]._id);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t.common.errorGeneric);
-    }
-  }, [page, q, filterClass, schoolClass, t.common.errorGeneric]);
+  const fail = useCallback(
+    (err: unknown) => setError(err instanceof Error ? err.message : t.common.errorGeneric),
+    [t.common.errorGeneric]
+  );
+  const reload = () => setVersion((v) => v + 1);
+  const set = (key: keyof typeof EMPTY, value: string) => setForm((f) => ({ ...f, [key]: value }));
+  const closeForm = useCallback(() => setFormOpen(false), []);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    Promise.all([
+      apiFetch<{ items: AdminClassOption[] }>("/api/admin/classes"),
+      apiFetch<{ items: AdminBusOption[] }>("/api/admin/buses"),
+    ])
+      .then(([c, b]) => {
+        setClasses(c.items || []);
+        setBuses(b.items || []);
+      })
+      .catch(fail);
+  }, [fail]);
 
-  const resetForm = useCallback(() => {
-    setEditing(null);
-    setFullName("");
-    setBus("");
-    setGuardianName("");
-    setGuardianPhone("");
-    setDateOfBirth("");
-    setStatus("active");
-  }, []);
+  // تأخير بسيط أثناء الكتابة، والمسح يرجّع النتائج فورًا
+  useEffect(() => {
+    const value = q.trim();
+    const id = setTimeout(() => setTerm(value), value ? 200 : 0);
+    return () => clearTimeout(id);
+  }, [q]);
 
-  const closeForm = useCallback(() => {
-    setFormOpen(false);
-    resetForm();
-  }, [resetForm]);
-
-  function openCreate() {
-    resetForm();
-    setSuccess(null);
-    setFormOpen(true);
-  }
-
-  function openEdit(st: AdminStudentItem) {
-    setSuccess(null);
-    setEditing(st);
-    setFullName(st.fullName);
-    setSchoolClass(st.schoolClass?._id || "");
-    setBus(st.bus?._id || "");
-    setGuardianName(st.guardianName || "");
-    setGuardianPhone(st.guardianPhone || "");
-    setStatus(st.status);
-    setFormOpen(true);
-  }
+  // أي طلب قديم بيتلغي أول ما يبدأ طلب جديد
+  useEffect(() => {
+    const ctrl = new AbortController();
+    const qs = new URLSearchParams({ page: String(page), limit: String(limit) });
+    if (term) qs.set("q", term);
+    if (filterClass) qs.set("schoolClass", filterClass);
+    if (filterBus) qs.set("bus", filterBus);
+    setLoading(true);
+    apiFetch<{ items: Student[]; total: number }>(`/api/admin/students?${qs}`, { signal: ctrl.signal, cache: "no-store" })
+      .then((res) => {
+        setStudents(res.items || []);
+        setTotal(res.total || 0);
+        setError(null);
+        if (!res.items?.length && page > 1) setPage(Math.max(1, Math.ceil(res.total / limit)));
+      })
+      .catch((err) => {
+        if (!ctrl.signal.aborted) fail(err);
+      })
+      .finally(() => {
+        if (!ctrl.signal.aborted) setLoading(false);
+      });
+    return () => ctrl.abort();
+  }, [page, limit, term, filterClass, filterBus, version, fail]);
 
   useEffect(() => {
     if (!formOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeForm();
-    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeForm();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [formOpen, closeForm]);
 
+  function search(value: string) {
+    setQ(value);
+    setPage(1);
+  }
+
+  function openForm(st: Student | null) {
+    setSuccess(null);
+    setEditing(st);
+    setForm(
+      st
+        ? {
+            fullName: st.fullName,
+            schoolClass: st.schoolClass?._id || "",
+            bus: st.bus?._id || "",
+            guardianName: st.guardianName || "",
+            guardianPhone: st.guardianPhone || "",
+            dateOfBirth: "",
+            status: st.status,
+          }
+        : { ...EMPTY, schoolClass: filterClass || classes[0]?._id || "" }
+    );
+    setFormOpen(true);
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (saving) return;
+    setSaving(true);
     setError(null);
     setSuccess(null);
+    const { fullName, schoolClass, bus, guardianName, guardianPhone, dateOfBirth, status } = form;
     try {
       if (editing) {
         await apiFetch(`/api/admin/students/${editing._id}`, {
           method: "PATCH",
-          body: JSON.stringify({
-            fullName,
-            schoolClass,
-            bus: bus || null,
-            guardianName: guardianName || undefined,
-            guardianPhone: guardianPhone || undefined,
-            status,
-          }),
+          body: JSON.stringify({ fullName, schoolClass, bus: bus || null, guardianName, guardianPhone, status }),
         });
         setSuccess(t.common.successSaved);
       } else {
-        const res = await apiFetch<{ student: AdminStudentItem; credentials: { username: string; password: string } }>(
-          "/api/admin/students",
-          {
-            method: "POST",
-            body: JSON.stringify({
-              fullName,
-              schoolClass,
-              ...(bus && { bus }),
-              ...(guardianName && { guardianName }),
-              ...(guardianPhone && { guardianPhone }),
-              ...(dateOfBirth && { dateOfBirth }),
-            }),
-          }
-        );
-        setCredentialsModal(res.credentials);
+        const res = await apiFetch<{ credentials: Creds }>("/api/admin/students", {
+          method: "POST",
+          body: JSON.stringify({
+            fullName,
+            schoolClass,
+            ...(bus && { bus }),
+            ...(guardianName && { guardianName }),
+            ...(guardianPhone && { guardianPhone }),
+            ...(dateOfBirth && { dateOfBirth }),
+          }),
+        });
+        setCreds(res.credentials);
       }
       closeForm();
-      await loadData();
+      reload();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.common.errorGeneric);
+      fail(err);
+    } finally {
+      setSaving(false);
     }
   }
 
-  async function handleDelete(st: AdminStudentItem) {
-    const ok = await confirm({ message: t.common.confirmDelete, subject: `${st.fullName} (${st.studentCode})` });
-    if (!ok) return;
+  async function handleDelete(st: Student) {
+    if (!(await confirm({ message: t.common.confirmDelete, subject: `${st.fullName} (${st.studentCode})` }))) return;
     try {
       await apiFetch(`/api/admin/students/${st._id}`, { method: "DELETE" });
       setSuccess(t.common.successSaved);
-      await loadData();
+      reload();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.common.errorGeneric);
+      fail(err);
     }
   }
 
-  async function handleRegenerateQr(id: string) {
+  async function regenerateQr(id: string) {
     try {
       await apiFetch(`/api/admin/students/${id}/qr`, { method: "POST" });
       setQrBust((n) => n + 1);
       setSuccess(t.common.successSaved);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.common.errorGeneric);
+      fail(err);
     }
   }
 
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const pages = Math.max(1, Math.ceil(total / limit));
+  const numbers = Array.from({ length: pages }, (_, i) => i + 1).filter((n) => n === 1 || n === pages || Math.abs(n - page) <= 1);
+  const Prev = ar ? ChevronRight : ChevronLeft;
+  const Next = ar ? ChevronLeft : ChevronRight;
 
   return (
     <div>
+      <style>{styles}</style>
       {error && <div className="alert-box alert-box--error">{error}</div>}
       {success && <div className="alert-box alert-box--success">{success}</div>}
 
       <div className="panel-card">
         <div className="panel-head">
-          <h2 className="panel-title">{t.admin.nav.students} ({total})</h2>
-          <div className="filters-row">
-            <input
-              type="search"
-              className="form-input"
-              placeholder={t.common.search}
-              value={q}
-              onChange={(e) => {
-                setQ(e.target.value);
-                setPage(1);
-              }}
-            />
-            <Select
-              className="form-select"
-              style={{ width: "auto" }}
-              value={filterClass}
-              onChange={(e) => {
-                setFilterClass(e.target.value);
+          <h2 className="panel-title">{t.admin.nav.students} ({fmt(total)})</h2>
+          <button type="button" className="btn-pill-blue" onClick={() => openForm(null)}>
+            <Plus size={16} />
+            <span>{t.admin.students.addStudent}</span>
+          </button>
+        </div>
+
+        <div className="sx-search">
+          <Search size={20} />
+          <input
+            type="text"
+            value={q}
+            onChange={(e) => search(e.target.value)}
+            onKeyDown={(e) => e.key === "Escape" && search("")}
+            placeholder={L("اسم الطالب، الكود، ولي الأمر أو رقم التليفون...", "Name, ID, guardian or phone...")}
+            aria-label={L("بحث عن طالب", "Search students")}
+          />
+          {q && (
+            <button type="button" onClick={() => search("")} aria-label={L("مسح البحث", "Clear search")}>
+              <X size={16} />
+            </button>
+          )}
+        </div>
+
+        <div className="sx-filters">
+          {[{ _id: "", name: t.common.all }, ...classes].map((c) => (
+            <button
+              key={c._id}
+              type="button"
+              className={`sx-chip ${filterClass === c._id ? "is-on" : ""}`}
+              aria-pressed={filterClass === c._id}
+              onClick={() => {
+                setFilterClass(c._id);
                 setPage(1);
               }}
             >
-              <option value="">{t.common.all}</option>
-              {classes.map((c) => (
-                <option key={c._id} value={c._id}>
-                  {c.name}
-                </option>
-              ))}
-            </Select>
-            <button type="button" className="btn-pill-blue" onClick={openCreate}>
-              <Plus size={16} />
-              <span>{t.admin.students.addStudent}</span>
+              {c.name}
             </button>
+          ))}
+          <div className="sx-bus">
+            <Select className="form-select" value={filterBus} onChange={(e) => { setFilterBus(e.target.value); setPage(1); }}>
+              <option value="">{L("كل الباصات", "All buses")}</option>
+              {buses.map((b) => <option key={b._id} value={b._id}>{b.name}</option>)}
+            </Select>
           </div>
         </div>
 
         {students.length === 0 ? (
-          <div className="empty-state">{t.common.noData}</div>
-        ) : (
-          <div className="table-scroll">
-            <table className="data-table data-table--compact">
-              <thead>
-                <tr>
-                  <th>{t.admin.students.fullName}</th>
-                  <th>{t.parent.studentCode}</th>
-                  <th>{t.admin.students.classLabel}</th>
-                  <th>{t.admin.students.busLabel}</th>
-                  <th>{t.common.status}</th>
-                  <th>{t.common.actions}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {students.map((st) => (
-                  <tr key={st._id}>
-                    <td className="cell-wrap">
-                      <div className="stu-cell">
-                        <span className="stu-avatar" aria-hidden="true">{Array.from(st.fullName)[0]}</span>
-                        <div>
-                          <div className="stu-name">{st.fullName}</div>
-                          {st.guardianPhone && <small className="stu-sub">{st.guardianPhone}</small>}
-                        </div>
-                      </div>
-                    </td>
-                    <td><span className="code-chip">{st.studentCode}</span></td>
-                    <td>{st.schoolClass ? `${st.schoolClass.grade} · ${st.schoolClass.name}` : "—"}</td>
-                    <td>{st.bus?.name || "—"}</td>
-                    <td>
-                      <span className={`badge ${st.status === "active" ? "badge-green" : "badge-rose"}`}>
-                        {t.common[st.status]}
-                      </span>
-                    </td>
-                    <td>
-                      <div className="row-actions">
-                        <button
-                          type="button"
-                          className="btn-outline btn-chip"
-                          onClick={() => {
-                            setQrStudent(st);
-                            setQrBust((n) => n + 1);
-                          }}
-                        >
-                          <QrCode size={14} />
-                          <span>{t.admin.students.viewQr}</span>
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-outline btn-icon-sq"
-                          title={t.common.edit}
-                          aria-label={t.common.edit}
-                          onClick={() => openEdit(st)}
-                        >
-                          <Edit3 size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-danger-soft btn-icon-sq"
-                          title={t.common.delete}
-                          aria-label={t.common.delete}
-                          onClick={() => handleDelete(st)}
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="empty-state">
+            {loading
+              ? t.common.loading
+              : term
+                ? L(`مفيش طالب مطابق لـ «${term}». جرّب جزء من الاسم أو اختار «الكل».`, `No match for “${term}”. Try part of the name or choose All.`)
+                : t.common.noData}
           </div>
+        ) : (
+          <ul className={`sx-list ${loading ? "is-loading" : ""}`} aria-busy={loading}>
+            {students.map((st) => (
+              <li key={st._id} className="sx-row" style={{ "--c": hue(st.schoolClass?.name ?? "") } as React.CSSProperties}>
+                <span className="sx-av" aria-hidden="true">{Array.from(st.fullName)[0]}</span>
+                <div>
+                  <button type="button" className="sx-name" onClick={() => setProfileId(st.user)}>
+                    <Highlight text={st.fullName} term={term} />
+                  </button>
+                  <div className="sx-sub">
+                    <span className="code-chip">{st.studentCode}</span>
+                    {st.guardianPhone && <a href={`tel:${st.guardianPhone}`} dir="ltr">{st.guardianPhone}</a>}
+                  </div>
+                </div>
+                <div className="sx-info">
+                  <strong>{st.schoolClass ? `${st.schoolClass.grade} · ${st.schoolClass.name}` : "—"}</strong>
+                  <div className="sx-sub">{st.bus?.name || t.admin.students.noBus}</div>
+                </div>
+                <span className={`badge ${st.status === "active" ? "badge-green" : "badge-rose"}`}>{t.common[st.status]}</span>
+                <div className="sx-actions">
+                  <button type="button" className="btn-outline" title={t.admin.students.viewQr} aria-label={t.admin.students.viewQr} onClick={() => { setQrStudent(st); setQrBust((n) => n + 1); }}>
+                    <QrCode size={16} />
+                  </button>
+                  <button type="button" className="btn-outline" title={t.common.edit} aria-label={t.common.edit} onClick={() => openForm(st)}>
+                    <Edit3 size={15} />
+                  </button>
+                  <button type="button" className="btn-danger-soft" title={t.common.delete} aria-label={t.common.delete} onClick={() => handleDelete(st)}>
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
 
-        {total > PAGE_SIZE && (
-          <div className="pager">
-            <span className="pager-info">
-              {t.common.page} {page} {t.common.of} {totalPages}
+        {total > 0 && (
+          <nav className="sx-pager" aria-label={L("الصفحات", "Pagination")}>
+            <span>
+              {L("عرض", "Showing")} {fmt(Math.min((page - 1) * limit + 1, total))}–{fmt(Math.min(page * limit, total))} {L("من", "of")} {fmt(total)}
             </span>
-            <div style={{ display: "flex", gap: "0.5rem" }}>
-              <button type="button" className="btn-outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-                {t.common.prev}
-              </button>
-              <button type="button" className="btn-outline" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
-                {t.common.next}
-              </button>
+            <div className="sx-pages">
+              <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)} aria-label={t.common.prev}><Prev size={16} /></button>
+              {numbers.map((n, i) => (
+                <span key={n} className="sx-pages">
+                  {i > 0 && n - numbers[i - 1] > 1 && "…"}
+                  <button type="button" className={n === page ? "is-on" : ""} aria-current={n === page ? "page" : undefined} onClick={() => setPage(n)}>{fmt(n)}</button>
+                </span>
+              ))}
+              <button type="button" disabled={page >= pages} onClick={() => setPage(page + 1)} aria-label={t.common.next}><Next size={16} /></button>
             </div>
-          </div>
+            <div className="sx-size">
+              <span>{L("في الصفحة", "Per page")}</span>
+              <Select className="form-select" style={{ width: 90 }} value={String(limit)} onChange={(e) => { setLimit(Number(e.target.value)); setPage(1); }}>
+                {[10, 25, 50].map((n) => <option key={n} value={String(n)}>{fmt(n)}</option>)}
+              </Select>
+            </div>
+          </nav>
         )}
       </div>
 
-      {/* Add / Edit Student */}
       {formOpen && (
         <div className="modal-backdrop">
-          <div className="modal-box modal-box--form" role="dialog" aria-modal="true" aria-labelledby="student-form-title">
+          <div className="modal-box modal-box--form" role="dialog" aria-modal="true">
             <div className="modal-head">
-              <h3 id="student-form-title" className="modal-title">
-                {editing ? t.admin.students.editStudent : t.admin.students.addStudent}
-              </h3>
-              <button type="button" className="modal-close" onClick={closeForm} aria-label={t.common.close}>
-                <X size={20} />
-              </button>
+              <h3 className="modal-title">{editing ? t.admin.students.editStudent : t.admin.students.addStudent}</h3>
+              <button type="button" className="modal-close" onClick={closeForm} aria-label={t.common.close}><X size={20} /></button>
             </div>
-
             <form onSubmit={handleSubmit}>
               <div className="form-field">
                 <label className="form-label">{t.admin.students.fullName}</label>
-                <input type="text" required minLength={3} autoFocus className="form-input" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+                <input required minLength={3} autoFocus className="form-input" value={form.fullName} onChange={(e) => set("fullName", e.target.value)} />
               </div>
-
               <div className="form-grid-2">
                 <div className="form-field">
                   <label className="form-label">{t.admin.students.classLabel}</label>
-                  <Select className="form-select" required value={schoolClass} onChange={(e) => setSchoolClass(e.target.value)}>
-                    {classes.map((c) => (
-                      <option key={c._id} value={c._id}>
-                        {c.grade} · {c.name}
-                      </option>
-                    ))}
+                  <Select className="form-select" required value={form.schoolClass} onChange={(e) => set("schoolClass", e.target.value)}>
+                    {classes.map((c) => <option key={c._id} value={c._id}>{c.grade} · {c.name}</option>)}
                   </Select>
                 </div>
                 <div className="form-field">
                   <label className="form-label">{t.admin.students.busLabel}</label>
-                  <Select className="form-select" value={bus} onChange={(e) => setBus(e.target.value)}>
+                  <Select className="form-select" value={form.bus} onChange={(e) => set("bus", e.target.value)}>
                     <option value="">{t.admin.students.noBus}</option>
-                    {buses.map((b) => (
-                      <option key={b._id} value={b._id}>
-                        {b.name}
-                      </option>
-                    ))}
+                    {buses.map((b) => <option key={b._id} value={b._id}>{b.name}</option>)}
                   </Select>
                 </div>
-              </div>
-
-              <div className="form-grid-2">
                 <div className="form-field">
                   <label className="form-label">{t.admin.students.guardianName}</label>
-                  <input type="text" className="form-input" value={guardianName} onChange={(e) => setGuardianName(e.target.value)} />
+                  <input className="form-input" value={form.guardianName} onChange={(e) => set("guardianName", e.target.value)} />
                 </div>
                 <div className="form-field">
                   <label className="form-label">{t.admin.students.guardianPhone}</label>
-                  <input type="tel" inputMode="tel" className="form-input" value={guardianPhone} onChange={(e) => setGuardianPhone(e.target.value)} />
+                  <input type="tel" className="form-input" value={form.guardianPhone} onChange={(e) => set("guardianPhone", e.target.value)} />
                 </div>
               </div>
-
-              {!editing ? (
-                <div className="form-field">
-                  <label className="form-label">{t.admin.students.dob}</label>
-                  <input type="date" className="form-input" value={dateOfBirth} onChange={(e) => setDateOfBirth(e.target.value)} />
-                </div>
-              ) : (
+              {editing ? (
                 <div className="form-field">
                   <label className="form-label">{t.common.status}</label>
-                  <Select className="form-select" value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
+                  <Select className="form-select" value={form.status} onChange={(e) => set("status", e.target.value)}>
                     <option value="active">{t.common.active}</option>
                     <option value="suspended">{t.common.suspended}</option>
                   </Select>
                 </div>
+              ) : (
+                <div className="form-field">
+                  <label className="form-label">{t.admin.students.dob}</label>
+                  <input type="date" className="form-input" value={form.dateOfBirth} onChange={(e) => set("dateOfBirth", e.target.value)} />
+                </div>
               )}
-
               <div className="modal-actions">
-                <button type="button" className="btn-outline" onClick={closeForm}>
-                  {t.common.cancel}
-                </button>
-                <button type="submit" className="btn-pill-blue">
-                  <Plus size={16} />
-                  <span>{editing ? t.common.save : t.admin.students.addStudent}</span>
+                <button type="button" className="btn-outline" onClick={closeForm}>{t.common.cancel}</button>
+                <button type="submit" className="btn-pill-blue" disabled={saving}>
+                  {saving ? t.common.saving : editing ? t.common.save : t.admin.students.addStudent}
                 </button>
               </div>
             </form>
@@ -417,90 +437,62 @@ export function AdminStudentsSection() {
         </div>
       )}
 
-      {/* One-time Credentials Modal */}
-      {credentialsModal && (
+      {creds && (
         <div className="modal-backdrop">
           <div className="modal-box">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem" }}>
-              <h3 style={{ margin: 0, color: "var(--navy)" }}>{t.admin.students.credentialsTitle}</h3>
-              <button type="button" onClick={() => setCredentialsModal(null)} style={{ border: "none", background: "transparent", cursor: "pointer" }}>
-                <X size={20} />
-              </button>
+            <div className="modal-head">
+              <h3 className="modal-title">{t.admin.students.credentialsTitle}</h3>
+              <button type="button" className="modal-close" onClick={() => setCreds(null)} aria-label={t.common.close}><X size={20} /></button>
             </div>
             <div className="alert-box alert-box--info">{t.admin.students.credentialsWarning}</div>
-            <div style={{ background: "var(--paper-soft)", border: "1px solid var(--line)", borderRadius: 14, padding: "1rem", display: "grid", gap: "0.5rem", marginBottom: "1rem" }}>
-              <div>
-                <strong>{t.admin.students.username}:</strong> <code>{credentialsModal.username}</code>
-              </div>
-              <div>
-                <strong>{t.admin.students.password}:</strong> <code>{credentialsModal.password}</code>
-              </div>
-            </div>
-            <div style={{ display: "flex", gap: "0.65rem", justifyContent: "flex-end" }}>
+            <p><strong>{t.admin.students.username}:</strong> <code>{creds.username}</code></p>
+            <p><strong>{t.admin.students.password}:</strong> <code>{creds.password}</code></p>
+            <div className="modal-actions">
               <button
                 type="button"
                 className="btn-outline"
                 onClick={() => {
-                  navigator.clipboard.writeText(`${credentialsModal.username} / ${credentialsModal.password}`);
+                  navigator.clipboard.writeText(`${creds.username} / ${creds.password}`);
                   setCopied(true);
                   setTimeout(() => setCopied(false), 2000);
                 }}
               >
-                <Copy size={15} />
-                <span>{copied ? t.common.copied : t.common.copy}</span>
+                <Copy size={15} /> <span>{copied ? t.common.copied : t.common.copy}</span>
               </button>
-              <button type="button" className="btn-pill-blue" onClick={() => setCredentialsModal(null)}>
-                {t.common.close}
-              </button>
+              <button type="button" className="btn-pill-blue" onClick={() => setCreds(null)}>{t.common.close}</button>
             </div>
           </div>
         </div>
       )}
 
-      {/* QR Smart ID Modal */}
       {qrStudent && (
         <div className="modal-backdrop">
           <div className="modal-box" style={{ textAlign: "center" }}>
-            <div className="no-print" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
-              <h3 style={{ margin: 0, color: "var(--navy)" }}>{t.admin.students.qrTitle}</h3>
-              <button type="button" onClick={() => setQrStudent(null)} style={{ border: "none", background: "transparent", cursor: "pointer" }}>
-                <X size={20} />
-              </button>
+            <div className="modal-head no-print">
+              <h3 className="modal-title">{t.admin.students.qrTitle}</h3>
+              <button type="button" className="modal-close" onClick={() => setQrStudent(null)} aria-label={t.common.close}><X size={20} /></button>
             </div>
-
             <div style={{ border: "2px solid var(--navy)", borderRadius: 20, padding: "1.5rem", display: "inline-block", marginBottom: "1rem" }}>
-              <div style={{ fontWeight: 800, fontSize: "1.1rem", color: "var(--navy)", marginBottom: "0.25rem" }}>
-                {qrStudent.fullName}
-              </div>
-              <div style={{ fontSize: "0.86rem", color: "var(--blue)", fontWeight: 700, marginBottom: "0.75rem" }}>
+              <div style={{ fontWeight: 800, fontSize: "1.1rem", color: "var(--navy)" }}>{qrStudent.fullName}</div>
+              <div style={{ fontSize: ".86rem", color: "var(--blue)", fontWeight: 700, marginBottom: ".75rem" }}>
                 {qrStudent.studentCode} · {qrStudent.schoolClass?.name}
               </div>
-              <img
-                src={`/api/admin/students/${qrStudent._id}/qr?v=${qrBust}`}
-                alt={qrStudent.studentCode}
-                width={220}
-                height={220}
-                style={{ borderRadius: 12 }}
-              />
+              <img src={`/api/admin/students/${qrStudent._id}/qr?v=${qrBust}`} alt={qrStudent.studentCode} width={220} height={220} />
             </div>
-
-            <p className="no-print" style={{ fontSize: "0.82rem", color: "var(--muted)", margin: "0 0 1rem" }}>
-              {t.admin.students.qrHint}
-            </p>
-
-            <div className="no-print" style={{ display: "flex", gap: "0.65rem", justifyContent: "center", flexWrap: "wrap" }}>
+            <p className="no-print">{t.admin.students.qrHint}</p>
+            <div className="modal-actions no-print">
               <button type="button" className="btn-pill-blue" onClick={() => window.print()}>
-                <Printer size={16} />
-                <span>{t.common.print}</span>
+                <Printer size={16} /> <span>{t.common.print}</span>
               </button>
-              <button type="button" className="btn-outline" onClick={() => handleRegenerateQr(qrStudent._id)}>
-                <RefreshCw size={15} />
-                <span>{t.admin.students.regenerateQr}</span>
+              <button type="button" className="btn-outline" onClick={() => regenerateQr(qrStudent._id)}>
+                <RefreshCw size={15} /> <span>{t.admin.students.regenerateQr}</span>
               </button>
             </div>
           </div>
         </div>
       )}
+
+      {profileId && <ProfileModal userId={profileId} onClose={() => setProfileId(null)} />}
     </div>
   );
 }

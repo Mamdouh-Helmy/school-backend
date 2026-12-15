@@ -3,6 +3,7 @@ import { z } from "zod";
 import { route, body, ok, oid, paramId, HttpError } from "@/lib/route";
 import { Student, User, SchoolClass, Bus, Device, Notification } from "@/models";
 import { audit } from "@/lib/audit";
+import { tokenize } from "@/lib/search";
 
 export const GET = route(["admin"], async (_req, { params }) => {
   const s = await Student.findById(paramId(params)).select("-qrToken").populate("schoolClass bus").lean();
@@ -32,11 +33,17 @@ export const PATCH = route(["admin"], async (req, { user, params }) => {
     throw new HttpError(404, "الباص مش موجود");
   }
 
-  const after = await Student.findByIdAndUpdate(before._id, data, { returnDocument: "after" }).select("-qrToken").lean();
+  const nameTokens = data.fullName ? tokenize(data.fullName) : undefined;
+  const after = await Student.findByIdAndUpdate(
+    before._id,
+    { ...data, ...(nameTokens && { nameTokens }) },
+    { returnDocument: "after" }
+  ).select("-qrToken").lean();
+
   if (data.status || data.fullName) {
     await User.updateOne(
       { _id: before.user },
-      { ...(data.status && { status: data.status }), ...(data.fullName && { name: data.fullName }) }
+      { ...(data.status && { status: data.status }), ...(data.fullName && { name: data.fullName, nameTokens }) }
     );
   }
 

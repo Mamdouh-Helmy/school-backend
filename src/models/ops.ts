@@ -90,10 +90,15 @@ export const Notification = defineModel(
       title: { type: String, required: true },
       body: String,
       link: String,
+      // الحاجة اللي الإشعار تابع ليها (مثلاً امتحان)، عشان نمسحه لما تتمسح
+      entity: String,
+      entityId: String,
       readAt: Date,
     },
     { timestamps: true }
-  ).index({ user: 1, createdAt: -1 })
+  )
+    .index({ user: 1, createdAt: -1 })
+    .index({ entity: 1, entityId: 1 })
 );
 
 export const ActivityLog = defineModel(

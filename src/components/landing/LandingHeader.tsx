@@ -17,6 +17,9 @@ interface LandingHeaderProps {
   ArrowIcon: typeof Menu;
 }
 
+const NAV_IDS = ["day", "stages", "features", "courtyard"] as const;
+type NavId = (typeof NAV_IDS)[number];
+
 export const LandingHeader = memo(function LandingHeader({
   school,
   displayName,
@@ -28,18 +31,48 @@ export const LandingHeader = memo(function LandingHeader({
 }: LandingHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [active, setActive] = useState<NavId | null>(null);
 
+  // حالة الهيدر (scrolled) + إلغاء الـ active لما ترجع فوق في الهيرو
   useEffect(() => {
     const onScroll = () => {
-      const next = window.scrollY > 24;
+      const y = window.scrollY;
+      const next = y > 24;
       setScrolled((prev) => (prev === next ? prev : next));
+      if (y < 120) setActive((prev) => (prev === null ? prev : null));
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // scroll-spy: السكشن اللي بيعدّي من منتصف الشاشة هو الـ active
+  useEffect(() => {
+    const targets = NAV_IDS.map((id) => document.getElementById(id)).filter(
+      (el): el is HTMLElement => !!el
+    );
+    if (!targets.length) return;
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) setActive(e.target.id as NavId);
+        }
+      },
+      { rootMargin: "-45% 0px -50% 0px", threshold: 0 }
+    );
+    targets.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+
   const close = () => setMenuOpen(false);
+
+  const links: { id: NavId; label: string }[] = [
+    { id: "day", label: nav.campusTour },
+    { id: "stages", label: nav.academics },
+    { id: "features", label: nav.studentLife },
+    { id: "courtyard", label: nav.noticeboard },
+  ];
 
   return (
     <header className={`lp-header ${scrolled ? "is-scrolled" : ""}`}>
@@ -53,17 +86,36 @@ export const LandingHeader = memo(function LandingHeader({
         </Link>
 
         <nav className={`lp-links ${menuOpen ? "open" : ""}`} aria-label="Main">
-          <a href="#day" onClick={close}>{nav.campusTour}</a>
-          <a href="#stages" onClick={close}>{nav.academics}</a>
-          <a href="#features" onClick={close}>{nav.studentLife}</a>
-          <a href="#courtyard" onClick={close}>{nav.noticeboard}</a>
-          <Link href="/login" className="lp-btn lp-btn-navy lp-btn-sm lp-mobile-login" onClick={close}>
+          {links.map((l) => (
+            <a
+              key={l.id}
+              href={`#${l.id}`}
+              className={active === l.id ? "is-active" : ""}
+              aria-current={active === l.id ? "location" : undefined}
+              onClick={() => {
+                setActive(l.id);
+                close();
+              }}
+            >
+              {l.label}
+            </a>
+          ))}
+          <Link
+            href="/login"
+            className="lp-btn lp-btn-navy lp-btn-sm lp-mobile-login"
+            onClick={close}
+          >
             {nav.signIn} <ArrowIcon size={15} />
           </Link>
         </nav>
 
         <div className="lp-nav-right">
-          <button type="button" className="lp-lang" onClick={toggleLang} aria-label="Switch language">
+          <button
+            type="button"
+            className="lp-lang"
+            onClick={toggleLang}
+            aria-label="Switch language"
+          >
             <span className={lang === "ar" ? "on" : ""}>AR</span>
             <span className={lang === "en" ? "on" : ""}>EN</span>
           </button>

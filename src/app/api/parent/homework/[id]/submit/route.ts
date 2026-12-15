@@ -1,9 +1,11 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 //api/parent/homework/[id]/submit - POST
 import { z } from "zod";
 import { route, body, ok, paramId, safeUrl, HttpError } from "@/lib/route";
 import { Homework, HomeworkSubmission } from "@/models";
 import { studentForUser } from "@/lib/access";
 import { notifyUsers } from "@/lib/notify";
+import { isDeadlinePassed } from "@/lib/deadline";
 
 const schema = z
   .object({
@@ -19,18 +21,19 @@ export const POST = route(["student"], async (req, { user, params }) => {
   const hw = await Homework.findOne({ _id: paramId(params), schoolClass: s.schoolClass });
   if (!hw) throw new HttpError(404, "الواجب مش موجود");
 
+  // بعد الميعاد مفيش تسليم ولا تعديل
+  if (isDeadlinePassed(hw.dueDate)) {
+    throw new HttpError(409, "موعد التسليم انتهى", "DEADLINE_PASSED");
+  }
+
   const existing = await HomeworkSubmission.findOne({ homework: hw._id, student: s._id });
   if (existing?.status === "graded") {
     throw new HttpError(409, "الواجب اتصحح، مينفعش تعدل التسليم", "SUBMISSION_LOCKED");
   }
 
-  const now = new Date();
-  // متأخر لو عدّى اليوم الأخير للتسليم
-  const late = !!hw.dueDate && now.getTime() > hw.dueDate.getTime() + 86_400_000;
-
   const submission = await HomeworkSubmission.findOneAndUpdate(
     { homework: hw._id, student: s._id },
-    { text: data.text?.trim(), attachments: data.attachments ?? [], submittedAt: now, late, status: "submitted" },
+    { text: data.text?.trim(), attachments: data.attachments ?? [], submittedAt: new Date(), late: false, status: "submitted" },
     { upsert: true, returnDocument: "after" }
   ).lean();
 

@@ -6,6 +6,7 @@ import {
   Homework, Note, Result, Exam, Announcement, Album, Media, Attendance, ScanLog,
 } from "@/models";
 import { audit } from "@/lib/audit";
+import { tokenize } from "@/lib/search";
 
 const schema = z.object({
   name: z.string().min(2).max(120).optional(),
@@ -17,7 +18,12 @@ export const PATCH = route(["admin"], async (req, { user, params }) => {
   const data = await body(req, schema);
   const id = paramId(params);
   if (id === user.id && data.status === "suspended") throw new HttpError(400, "مينفعش توقف حسابك");
-  const updated = await User.findByIdAndUpdate(id, data, { returnDocument: "after" }).lean();
+
+  const updated = await User.findByIdAndUpdate(
+    id,
+    { ...data, ...(data.name && { nameTokens: tokenize(data.name) }) },
+    { returnDocument: "after" }
+  ).lean();
   if (!updated) throw new HttpError(404, "المستخدم مش موجود");
   if (updated.role === "student" && data.status) await Student.updateOne({ user: id }, { status: data.status });
   await audit(user.id, "user_updated", "User", id, { after: data }, req);

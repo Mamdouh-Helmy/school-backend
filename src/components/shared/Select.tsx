@@ -6,11 +6,18 @@
  *   <Select value={x} onChange={(e) => setX(e.target.value)}>
  *     <option value="a">A</option>
  *   </Select>
- * (الـ option الفاضية value="" مدعومة)
+ * (الـ option الفاضية value="" مدعومة، والـ Fragment مدعوم)
  */
 import * as RS from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
-import { Children, isValidElement, type CSSProperties, type ReactElement, type ReactNode } from "react";
+import {
+  Children,
+  Fragment,
+  isValidElement,
+  type CSSProperties,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { useLanguage } from "@/context/LanguageContext";
 
 const EMPTY = "__empty__"; // Radix مش بيقبل value=""
@@ -34,14 +41,20 @@ interface SelectProps {
   "aria-label"?: string;
 }
 
-function parseOptions(children: ReactNode): Opt[] {
-  const out: Opt[] = [];
-  Children.toArray(children).forEach((c) => {
-    if (!isValidElement(c)) return;
-    const el = c as ReactElement<{ value?: string | number; children?: ReactNode; disabled?: boolean }>;
-    out.push({ value: String(el.props.value ?? ""), label: el.props.children, disabled: el.props.disabled });
+/** يفرد الـ Fragments ويتخطى false / null / النصوص */
+function flatten(children: ReactNode): ReactElement[] {
+  return Children.toArray(children).flatMap((c) => {
+    if (!isValidElement(c)) return [];
+    if (c.type === Fragment) return flatten((c.props as { children?: ReactNode }).children);
+    return [c as ReactElement];
   });
-  return out;
+}
+
+function parseOptions(children: ReactNode): Opt[] {
+  return flatten(children).map((c) => {
+    const p = c.props as { value?: string | number; children?: ReactNode; disabled?: boolean };
+    return { value: String(p.value ?? ""), label: p.children, disabled: p.disabled };
+  });
 }
 
 export function Select({

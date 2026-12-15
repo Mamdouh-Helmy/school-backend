@@ -1,3 +1,4 @@
+//api/parent/exams/route.ts
 import { route, ok } from "@/lib/route";
 import { Exam } from "@/models";
 import { studentForUser } from "@/lib/access";

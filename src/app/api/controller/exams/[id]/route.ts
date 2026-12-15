@@ -1,7 +1,7 @@
-//api/exams/[id] - PATCH, DELETE
+//api/controller/exams/[id]/route.ts
 import { z } from "zod";
 import { route, body, ok, paramId, HttpError } from "@/lib/route";
-import { Exam, Result } from "@/models";
+import { Exam, Result, Notification } from "@/models";
 import { audit } from "@/lib/audit";
 
 const schema = z.object({ title: z.string().optional(), date: z.coerce.date().optional(), maxScore: z.number().positive().optional() });
@@ -34,6 +34,8 @@ export const DELETE = route(["controller", "admin"], async (req, { user, params 
 
   const removed = await Result.deleteMany({ exam: exam._id });
   await exam.deleteOne();
+  // امسح إشعارات الامتحان ده عشان ماتفضلش ظاهرة للطلاب
+  await Notification.deleteMany({ entity: "Exam", entityId: String(exam._id) });
 
   await audit(
     user.id,

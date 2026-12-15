@@ -1,12 +1,12 @@
-//api/admin/timetable/[id]/route.ts  (استبدل الملف بالكامل: أضفنا PATCH)
+// src/app/api/admin/timetable/[id]/route.ts
 import { z } from "zod";
 import { route, body, ok, oid, paramId, HttpError } from "@/lib/route";
-import { Timetable, Subject, User } from "@/models";
+import { Timetable } from "@/models";
 import { audit } from "@/lib/audit";
+import { assertTeacherFree, assignedTeacher } from "@/lib/schedule";
 
 const schema = z.object({
   subject: oid.optional(),
-  teacher: oid.nullable().optional(),
   day: z.number().int().min(0).max(6).optional(),
   period: z.number().int().min(1).max(12).optional(),
   startTime: z.string().max(20).optional(),
@@ -14,23 +14,23 @@ const schema = z.object({
 });
 
 export const PATCH = route(["admin"], async (req, { user, params }) => {
-  const { teacher, ...rest } = await body(req, schema);
+  const data = await body(req, schema);
   const id = paramId(params);
+  const current = await Timetable.findById(id).lean();
+  if (!current) throw new HttpError(404, "الحصة مش موجودة");
 
-  if (rest.subject && !(await Subject.exists({ _id: rest.subject }))) throw new HttpError(404, "المادة مش موجودة");
-  if (teacher) {
-    const t = await User.findById(teacher).lean();
-    if (!t || t.role !== "teacher") throw new HttpError(400, "المستخدم ده مش مدرس");
-  }
+  const schoolClass = String(current.schoolClass);
+  const teacher = await assignedTeacher(schoolClass, data.subject ?? String(current.subject));
+  await assertTeacherFree(teacher, schoolClass, [
+    { day: data.day ?? current.day, period: data.period ?? current.period },
+  ]);
 
-  const update: { $set: Record<string, unknown>; $unset?: Record<string, 1> } = {
-    $set: teacher ? { ...rest, teacher } : { ...rest },
-  };
-  if (teacher === null) update.$unset = { teacher: 1 };
-
-  const entry = await Timetable.findByIdAndUpdate(id, update, { returnDocument: "after" }).lean();
-  if (!entry) throw new HttpError(404, "الحصة مش موجودة");
-  await audit(user.id, "timetable_updated", "Timetable", id, { after: { ...rest, teacher } }, req);
+  const entry = await Timetable.findByIdAndUpdate(
+    id,
+    { $set: { ...data, teacher } },
+    { returnDocument: "after" }
+  ).lean();
+  await audit(user.id, "timetable_updated", "Timetable", id, { after: { ...data, teacher } }, req);
   return ok({ entry });
 });
 

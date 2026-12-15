@@ -1,3 +1,4 @@
+//api/notifications/route.ts
 import { z } from "zod";
 import { route, query, ok } from "@/lib/route";
 import { Notification } from "@/models";
