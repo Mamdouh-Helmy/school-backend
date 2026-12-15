@@ -8,6 +8,7 @@ import {
 import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch } from "@/lib/api";
 import { Select } from "@/components/shared/Select";
+import { TextField } from "@/components/shared/Fields";
 
 type Kind = "image" | "video" | "document";
 type Status = "queued" | "uploading" | "saving" | "done" | "error";
@@ -205,8 +206,8 @@ export function MediaBulkUploader({
           </Select>
         </div>
         <div className="form-field">
-          <label className="form-label">{ar ? "القسم / النشاط (اختياري)" : "Section / activity (optional)"}</label>
-          <input className="form-input" value={section} onChange={(e) => setSection(e.target.value)} />
+          <label className="form-label" htmlFor="bu-section">{ar ? "القسم / النشاط (اختياري)" : "Section / activity (optional)"}</label>
+          <TextField id="bu-section" value={section} onChange={(e) => setSection(e.target.value)} />
         </div>
       </div>
 
@@ -227,11 +228,13 @@ export function MediaBulkUploader({
           <strong>{drag ? (ar ? "سيب الملفات هنا" : "Drop files here") : ar ? "اسحب الملفات هنا أو اضغط للاختيار" : "Drag files here or click to browse"}</strong>
           <small>{ar ? `صور، فيديو، ومستندات · لحد ${MAX_FILES} ملف في الدفعة` : `Images, video and documents · up to ${MAX_FILES} files per batch`}</small>
         </div>
+        {/* حقل الملف مخفي: الـ drop zone هي اللي بتفتحه */}
         <input
           ref={inputRef}
           className="bu-input"
           type="file"
           multiple
+          tabIndex={-1}
           accept="image/*,video/mp4,video/webm,video/quicktime,.pdf,.doc,.docx,.txt"
           onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ""; }}
         />
@@ -268,7 +271,7 @@ export function MediaBulkUploader({
 
                 <div className="bu-info">
                   {it.status === "queued" ? (
-                    <input
+                    <TextField
                       className="bu-title"
                       dir="auto"
                       value={it.title}

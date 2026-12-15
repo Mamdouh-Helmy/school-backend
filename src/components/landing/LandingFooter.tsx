@@ -1,14 +1,16 @@
 import { memo } from "react";
 import Link from "next/link";
-import { Clock, MapPin, Phone, type LucideIcon } from "lucide-react";
-import type { LocaleDictionary } from "@/locales/types";
+import { Clock, Mail, MapPin, Phone, type LucideIcon } from "lucide-react";
+import type { Lang, LocaleDictionary } from "@/locales/types";
 import type { LandingExtra } from "@/lib/landingCopy";
 import type { PublicSchoolInfo } from "@/lib/school";
+import { schoolAddress, schoolPhones, telHref } from "@/lib/schoolContact";
 import { SchoolCrest } from "../SchoolCrest";
 
 export const LandingFooter = memo(function LandingFooter({
   school,
   displayName,
+  lang,
   year,
   footer,
   noticeboardNav,
@@ -17,12 +19,19 @@ export const LandingFooter = memo(function LandingFooter({
 }: {
   school: PublicSchoolInfo;
   displayName: string;
+  lang: Lang;
+  /** العام الدراسي (ممكن يكون فاضي) */
   year: string;
   footer: LocaleDictionary["landing"]["footer"];
   noticeboardNav: string;
   footerLinks: LandingExtra["footerLinks"];
   ArrowIcon: LucideIcon;
 }) {
+  const address = schoolAddress(school, lang) || footer.address;
+  const phones = schoolPhones(school);
+  const email = school.email?.trim();
+  const yearLabel = lang === "ar" ? "العام الدراسي" : "Academic Year";
+
   return (
     <footer className="lp-footer">
       <div className="lp-wrap">
@@ -31,7 +40,11 @@ export const LandingFooter = memo(function LandingFooter({
             <SchoolCrest school={school} />
             <span>
               <strong>{displayName}</strong>
-              <small>{year}</small>
+              {year && (
+                <small>
+                  {yearLabel} <bdi dir="ltr">{year}</bdi>
+                </small>
+              )}
             </span>
           </div>
           <Link href="/login" className="lp-btn lp-btn-sm">
@@ -51,7 +64,7 @@ export const LandingFooter = memo(function LandingFooter({
           <li className="n0">
             <span className="lp-tape" aria-hidden="true" />
             <MapPin size={22} />
-            <span dir="auto">{school.address || footer.address}</span>
+            <span dir="auto">{address}</span>
           </li>
           <li className="n1">
             <span className="lp-tape" aria-hidden="true" />
@@ -61,7 +74,22 @@ export const LandingFooter = memo(function LandingFooter({
           <li className="n2">
             <span className="lp-tape" aria-hidden="true" />
             <Phone size={22} />
-            <span dir="auto">{school.phone || footer.contactLine}</span>
+            <span className="lp-ft-contact">
+              {phones.length > 0 ? (
+                phones.map((p) => (
+                  <a key={p} href={telHref(p)} dir="ltr">
+                    {p}
+                  </a>
+                ))
+              ) : !email ? (
+                <span dir="auto">{footer.contactLine}</span>
+              ) : null}
+              {email && (
+                <a href={`mailto:${email}`} dir="ltr">
+                  <Mail size={14} aria-hidden="true" /> {email}
+                </a>
+              )}
+            </span>
           </li>
         </ul>
       </div>

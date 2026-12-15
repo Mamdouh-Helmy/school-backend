@@ -5,6 +5,7 @@ import { Edit3, Plus, Trash2 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch } from "@/lib/api";
 import { useConfirm } from "@/components/shared/ConfirmDialog";
+import { SearchField, TextField } from "@/components/shared/Fields";
 import { NoticeBox, Pager, useNotice, usePaged, type SubjectItem } from "./shared";
 
 const EMPTY = { id: "", name: "", code: "" };
@@ -47,13 +48,13 @@ export function SubjectsTab({ subjects, reload }: { subjects: SubjectItem[]; rel
         <h2 className="panel-title">
           {form.id ? t.admin.academics.editSubject : t.admin.academics.subjectsTitle} ({subjects.length})
         </h2>
-        <input type="search" className="form-input" style={{ width: 220 }} placeholder={t.common.search} value={list.q} onChange={(e) => list.search(e.target.value)} />
+        <SearchField style={{ width: 220 }} value={list.q} placeholder={t.common.search} onChange={(e) => list.search(e.target.value)} />
       </div>
       <NoticeBox notice={notice} />
 
       <form onSubmit={save} className="toolbar-row">
-        <input required className="form-input" placeholder={t.admin.academics.subjectName} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-        <input className="form-input" placeholder={t.admin.academics.subjectCode} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} />
+        <TextField required placeholder={t.admin.academics.subjectName} aria-label={t.admin.academics.subjectName} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+        <TextField placeholder={t.admin.academics.subjectCode} aria-label={t.admin.academics.subjectCode} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} />
         <button type="submit" className="btn-pill-blue"><Plus size={15} /> {form.id ? t.common.save : t.admin.academics.addSubject}</button>
         {form.id && <button type="button" className="btn-outline" onClick={() => setForm(EMPTY)}>{t.common.cancel}</button>}
       </form>

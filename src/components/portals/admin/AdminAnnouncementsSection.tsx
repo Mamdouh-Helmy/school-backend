@@ -8,13 +8,14 @@ import { apiFetch } from "@/lib/api";
 import { FileUploader } from "@/components/shared/FileUploader";
 import { useConfirm } from "@/components/shared/ConfirmDialog";
 import { Select } from "@/components/shared/Select";
+import { DateTimeField, TextArea, TextField } from "@/components/shared/Fields";
 import { AnnouncementCard, type NoticeData } from "@/components/shared/MediaCards";
 
 const TYPES = ["news", "announcement", "event", "holiday", "calendar", "exam_schedule", "rule", "document", "activity"] as const;
 type Item = NoticeData & { _id: string; audience: "all" | "class"; schoolClass?: string };
 const EMPTY = { type: "announcement", title: "", body: "", audience: "all", schoolClass: "", publishAt: "" };
 
-// ISO -> قيمة input datetime-local بالتوقيت المحلي
+// ISO -> قيمة DateTimeField (YYYY-MM-DDTHH:mm) بالتوقيت المحلي
 const toLocal = (iso: string) => {
   const d = new Date(iso);
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
@@ -95,12 +96,12 @@ export function AdminAnnouncementsSection() {
             </Select>
           </div>
           <div className="form-field">
-            <label className="form-label">{t.admin.announcements.title}</label>
-            <input required className="form-input" value={form.title} onChange={(e) => set("title", e.target.value)} />
+            <label className="form-label" htmlFor="an-title">{t.admin.announcements.title}</label>
+            <TextField id="an-title" required value={form.title} onChange={(e) => set("title", e.target.value)} />
           </div>
           <div className="form-field">
-            <label className="form-label">{t.admin.announcements.body}</label>
-            <textarea rows={5} className="form-textarea" value={form.body} onChange={(e) => set("body", e.target.value)} />
+            <label className="form-label" htmlFor="an-body">{t.admin.announcements.body}</label>
+            <TextArea id="an-body" rows={5} value={form.body} onChange={(e) => set("body", e.target.value)} />
           </div>
           <div className="form-field">
             <label className="form-label">{t.admin.announcements.audience}</label>
@@ -119,7 +120,7 @@ export function AdminAnnouncementsSection() {
           )}
           <div className="form-field">
             <label className="form-label">{t.admin.announcements.publishAt}</label>
-            <input type="datetime-local" className="form-input" value={form.publishAt} onChange={(e) => set("publishAt", e.target.value)} />
+            <DateTimeField aria-label={t.admin.announcements.publishAt} value={form.publishAt} onChange={(e) => set("publishAt", e.target.value)} />
           </div>
           <div className="form-field">
             <label className="form-label">{t.parent.attachments}</label>

@@ -7,6 +7,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch } from "@/lib/api";
 import { FileUploader } from "@/components/shared/FileUploader";
 import { useConfirm } from "@/components/shared/ConfirmDialog";
+import { ColorField, TextField } from "@/components/shared/Fields";
 
 export function AdminSettingsSection() {
   const { lang, t } = useLanguage();
@@ -18,7 +19,10 @@ export function AdminSettingsSection() {
   const [primaryColor, setPrimaryColor] = useState("#1d4ed8");
   const [academicYear, setAcademicYear] = useState("");
   const [phone, setPhone] = useState("");
+  const [phone2, setPhone2] = useState("");
+  const [email, setEmail] = useState("");
   const [address, setAddress] = useState("");
+  const [addressEn, setAddressEn] = useState("");
 
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -33,7 +37,10 @@ export function AdminSettingsSection() {
         setPrimaryColor(s.primaryColor || "#1d4ed8");
         setAcademicYear(s.academicYear || "");
         setPhone(s.phone || "");
+        setPhone2(s.phone2 || "");
+        setEmail(s.email || "");
         setAddress(s.address || "");
+        setAddressEn(s.addressEn || "");
       })
       .catch((err) => setError(err instanceof Error ? err.message : t.common.errorGeneric));
   }, [t.common.errorGeneric]);
@@ -51,8 +58,11 @@ export function AdminSettingsSection() {
           logoUrl: logoUrl.trim() ? logoUrl.trim() : null,
           primaryColor,
           academicYear,
-          phone,
-          address,
+          phone: phone.trim(),
+          phone2: phone2.trim(),
+          email: email.trim(),
+          address: address.trim(),
+          addressEn: addressEn.trim(),
         }),
       });
       setSuccess(t.common.successSaved);
@@ -90,15 +100,15 @@ export function AdminSettingsSection() {
 
       <form onSubmit={saveSettings}>
         <div className="form-field">
-          <label className="form-label">{t.admin.settings.schoolNameAr}</label>
-          <input type="text" required className="form-input" value={schoolName} onChange={(e) => setSchoolName(e.target.value)} />
+          <label className="form-label" htmlFor="st-name">{t.admin.settings.schoolNameAr}</label>
+          <TextField id="st-name" required value={schoolName} onChange={(e) => setSchoolName(e.target.value)} />
         </div>
         <div className="form-field">
-          <label className="form-label">{t.admin.settings.schoolNameEn}</label>
-          <input type="text" required className="form-input" value={schoolNameEn} onChange={(e) => setSchoolNameEn(e.target.value)} />
+          <label className="form-label" htmlFor="st-name-en">{t.admin.settings.schoolNameEn}</label>
+          <TextField id="st-name-en" required dir="ltr" value={schoolNameEn} onChange={(e) => setSchoolNameEn(e.target.value)} />
         </div>
         <div className="form-field">
-          <label className="form-label">{t.admin.settings.logoUrl}</label>
+          <label className="form-label" htmlFor="st-logo">{t.admin.settings.logoUrl}</label>
           <div style={{ display: "flex", gap: "0.75rem", alignItems: "center", flexWrap: "wrap", marginBottom: "0.5rem" }}>
             <FileUploader kind="image" accept="image/*" onUploaded={(res) => setLogoUrl(res.url)} />
             {logoUrl && <img src={logoUrl} alt="School Logo" width={42} height={42} style={{ borderRadius: 10, objectFit: "cover" }} />}
@@ -108,26 +118,50 @@ export function AdminSettingsSection() {
               </button>
             )}
           </div>
-          <input type="text" className="form-input" value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} />
+          <TextField id="st-logo" dir="ltr" value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} />
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
           <div className="form-field">
-            <label className="form-label">{t.admin.settings.primaryColor}</label>
-            <input type="color" className="form-input" style={{ height: 44, padding: 4 }} value={primaryColor} onChange={(e) => setPrimaryColor(e.target.value)} />
+            <label className="form-label" htmlFor="st-color">{t.admin.settings.primaryColor}</label>
+            <ColorField id="st-color" value={primaryColor} onChange={(e) => setPrimaryColor(e.target.value)} />
           </div>
           <div className="form-field">
-            <label className="form-label">{t.admin.settings.academicYear}</label>
-            <input type="text" className="form-input" value={academicYear} onChange={(e) => setAcademicYear(e.target.value)} />
+            <label className="form-label" htmlFor="st-year">{t.admin.settings.academicYear}</label>
+            <TextField id="st-year" value={academicYear} onChange={(e) => setAcademicYear(e.target.value)} />
+          </div>
+        </div>
+
+        {/* بيانات التواصل: بتظهر في الـ Landing (الفوتر) وصفحة الدخول */}
+        <h3 className="panel-title" style={{ margin: "0.5rem 0 0.25rem", fontSize: "1rem" }}>
+          {t.admin.settings.contactTitle}
+        </h3>
+        <p style={{ margin: "0 0 0.85rem", fontSize: "0.8rem", color: "var(--muted)" }}>
+          {t.admin.settings.contactHint}
+        </p>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: "0.75rem" }}>
+          <div className="form-field">
+            <label className="form-label" htmlFor="st-phone">{t.admin.settings.phone}</label>
+            <TextField id="st-phone" type="tel" inputMode="tel" dir="ltr" placeholder="+201000355323" maxLength={30} value={phone} onChange={(e) => setPhone(e.target.value)} />
+          </div>
+          <div className="form-field">
+            <label className="form-label" htmlFor="st-phone2">{t.admin.settings.phone2}</label>
+            <TextField id="st-phone2" type="tel" inputMode="tel" dir="ltr" placeholder="033089777" maxLength={30} value={phone2} onChange={(e) => setPhone2(e.target.value)} />
           </div>
         </div>
         <div className="form-field">
-          <label className="form-label">{t.admin.settings.phone}</label>
-          <input type="text" className="form-input" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <label className="form-label" htmlFor="st-email">{t.admin.settings.email}</label>
+          <TextField id="st-email" type="email" dir="ltr" placeholder="school@example.com" maxLength={120} value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
         <div className="form-field">
-          <label className="form-label">{t.admin.settings.address}</label>
-          <input type="text" className="form-input" value={address} onChange={(e) => setAddress(e.target.value)} />
+          <label className="form-label" htmlFor="st-addr">{t.admin.settings.address}</label>
+          <TextField id="st-addr" maxLength={300} value={address} onChange={(e) => setAddress(e.target.value)} />
         </div>
+        <div className="form-field">
+          <label className="form-label" htmlFor="st-addr-en">{t.admin.settings.addressEn}</label>
+          <TextField id="st-addr-en" dir="ltr" maxLength={300} value={addressEn} onChange={(e) => setAddressEn(e.target.value)} />
+        </div>
+
         <button type="submit" className="btn-pill-blue">{t.common.save}</button>
       </form>
     </div>

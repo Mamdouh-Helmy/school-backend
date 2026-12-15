@@ -1,15 +1,28 @@
 // LoginView.tsx  (استبدال) — بيطلب لوكيشن الجهاز (GPS) + بيانات الجهاز قبل الدخول
+// + بيانات التواصل والعام الدراسي بيتقروا من إعدادات المدرسة (عربي / إنجليزي حسب اللغة)
 "use client";
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Eye, EyeOff, Lock, ShieldCheck, UserCheck } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+  MapPin,
+  Phone,
+  ShieldCheck,
+  UserCheck,
+} from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError, portalPathForRole } from "@/lib/api";
 import { collectClientContext } from "@/lib/clientContext";
 import type { PublicSchoolInfo } from "@/lib/school";
+import { schoolAddress, schoolPhones, telHref } from "@/lib/schoolContact";
 import { SchoolCrest } from "./SchoolCrest";
 
 /* Same limits as the backend zod schema in /api/auth/login */
@@ -78,6 +91,16 @@ export function LoginView({ school }: { school: PublicSchoolInfo }) {
   const Arrow = lang === "ar" ? ArrowLeft : ArrowRight;
   const BackArrow = lang === "ar" ? ArrowRight : ArrowLeft;
 
+  // العام الدراسي من إعدادات المدرسة بس، من غير قيمة ثابتة
+  const academicYear = school.academicYear?.trim();
+  const yearLabel = lang === "ar" ? "العام الدراسي" : "Academic Year";
+
+  // بيانات التواصل (من إعدادات المدرسة)
+  const contactAddress = schoolAddress(school, lang);
+  const contactPhones = schoolPhones(school);
+  const contactEmail = school.email?.trim();
+  const hasContact = !!(contactAddress || contactPhones.length || contactEmail);
+
   const fieldErrors = validate(username, password, lang);
   const usernameError = touched.username ? fieldErrors.username : undefined;
   const passwordError = touched.password ? fieldErrors.password : undefined;
@@ -136,7 +159,11 @@ export function LoginView({ school }: { school: PublicSchoolInfo }) {
           <SchoolCrest school={school} />
           <span>
             <strong>{displayName}</strong>
-            <small>{school.academicYear || "2026 - 2027"}</small>
+            {academicYear && (
+              <small>
+                {yearLabel} <bdi dir="ltr">{academicYear}</bdi>
+              </small>
+            )}
           </span>
         </Link>
 
@@ -177,6 +204,43 @@ export function LoginView({ school }: { school: PublicSchoolInfo }) {
               <span>{t.login.securityDesc}</span>
             </div>
           </div>
+
+          {hasContact && (
+            <div className="lp-lg-contact">
+              <strong>{lang === "ar" ? "للتواصل مع المدرسة" : "Contact the school"}</strong>
+              <ul>
+                {contactAddress && (
+                  <li>
+                    <MapPin size={16} aria-hidden="true" />
+                    <span dir="auto">{contactAddress}</span>
+                  </li>
+                )}
+                {contactPhones.length > 0 && (
+                  <li>
+                    <Phone size={16} aria-hidden="true" />
+                    <span>
+                      {contactPhones.map((p, i) => (
+                        <span key={p}>
+                          {i > 0 && <span aria-hidden="true"> · </span>}
+                          <a href={telHref(p)} dir="ltr">
+                            {p}
+                          </a>
+                        </span>
+                      ))}
+                    </span>
+                  </li>
+                )}
+                {contactEmail && (
+                  <li>
+                    <Mail size={16} aria-hidden="true" />
+                    <a href={`mailto:${contactEmail}`} dir="ltr">
+                      {contactEmail}
+                    </a>
+                  </li>
+                )}
+              </ul>
+            </div>
+          )}
 
           <svg className="lp-lg-pencil" viewBox="0 0 220 28" aria-hidden="true">
             <rect x="22" y="4" width="150" height="20" fill="#ffc83d" />

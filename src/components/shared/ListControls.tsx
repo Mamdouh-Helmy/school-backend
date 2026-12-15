@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { SearchField } from "@/components/shared/Fields";
 
 /** يرجّع القيمة بعد ما المستخدم يوقف كتابة */
 export function useDebounced<T>(value: T, ms = 300): T {
@@ -26,11 +27,6 @@ function windowed(page: number, pages: number): (number | "…")[] {
 }
 
 const styles = `
-.lc-search{position:relative;display:flex;align-items:center;flex:1 1 260px;min-width:220px;max-width:380px}
-.lc-search > svg{position:absolute;inset-inline-start:.85rem;color:var(--muted);pointer-events:none}
-.lc-search input{padding-inline:2.4rem}
-.lc-clear{position:absolute;inset-inline-end:.45rem;display:grid;place-items:center;width:26px;height:26px;padding:0;color:var(--muted);background:var(--paper-soft);border:0;border-radius:50%;cursor:pointer}
-.lc-clear:hover{color:#dc2626;background:#fee2e2}
 .lc-meta{margin:0 0 .8rem;font-size:.82rem;font-weight:700;color:var(--muted)}
 .lc-meta b{color:var(--navy)}
 .lc-loading{opacity:.5;pointer-events:none;transition:opacity .15s}
@@ -43,6 +39,7 @@ const styles = `
 .lc-pg:disabled{opacity:.4;cursor:not-allowed}
 .lc-pg.is-on{color:var(--navy);background:var(--accent);border-color:var(--navy)}
 .lc-gap{padding:0 .2rem;color:var(--muted);font-weight:800}
+@media(max-width:560px){.lc-pager{justify-content:center}.lc-info{width:100%;text-align:center}}
 `;
 
 export function ListStyles() {
@@ -58,26 +55,14 @@ export function SearchBox({
   onChange: (v: string) => void;
   placeholder?: string;
 }) {
-  const { t } = useLanguage();
   return (
-    <div className="lc-search">
-      <Search size={16} aria-hidden="true" />
-      <input
-        type="search"
-        className="form-input"
-        style={{ width: "100%" }}
-        value={value}
-        maxLength={60}
-        placeholder={placeholder ?? t.common.search}
-        aria-label={placeholder ?? t.common.search}
-        onChange={(e) => onChange(e.target.value)}
-      />
-      {value && (
-        <button type="button" className="lc-clear" onClick={() => onChange("")} aria-label={t.common.close}>
-          <X size={14} />
-        </button>
-      )}
-    </div>
+    <SearchField
+      className="lc-search"
+      value={value}
+      maxLength={60}
+      placeholder={placeholder}
+      onChange={(e) => onChange(e.target.value)}
+    />
   );
 }
 

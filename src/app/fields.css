@@ -1,0 +1,155 @@
+/* ===============================================================
+   fields.css — الحقول المخصصة (استورده بعد portals.css و media.css)
+   الألوان مكتوبة مباشرة (fallback) لأن الـ popover بيتعرض على body برا .portal-layout
+   =============================================================== */
+
+/* ---------- الحقل الأساسي ---------- */
+.ui-field {
+  position: relative; display: flex; align-items: center; gap: .4rem;
+  width: 100%; min-width: 0; min-height: 42px; padding-inline: .8rem .45rem;
+  font-family: inherit; font-size: .88rem; font-weight: 600; line-height: 1.4; color: #07173d;
+  background: #fff; border: 1.5px solid #ddd6c4; border-radius: 10px;
+  transition: border-color .2s, box-shadow .2s;
+}
+.ui-field:focus-within, .ui-field[data-open] { border-color: #1b5cff; box-shadow: 0 0 0 3px rgba(27, 92, 255, .14); }
+.ui-field[data-invalid] { border-color: #dc2626; }
+.ui-field[data-disabled] { opacity: .55; cursor: not-allowed; }
+.ui-field[data-disabled] * { pointer-events: none; }
+
+.ui-field-input {
+  flex: 1; min-width: 0; width: 100%; padding: .5rem 0;
+  font: inherit; color: inherit; background: transparent; border: 0; outline: 0;
+  text-overflow: ellipsis;
+}
+.ui-field-input::placeholder { color: #8e96a6; font-weight: 600; }
+.ui-field-ico { flex: none; display: grid; place-items: center; color: #5b6b84; }
+.ui-field-btn {
+  flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0;
+  color: #07173d; background: #fff3cf; border: 0; border-radius: 50%; cursor: pointer; transition: background .2s;
+}
+.ui-field-btn:hover:not(:disabled) { background: #ffc43c; }
+.ui-field-btn:disabled { opacity: .4; cursor: not-allowed; }
+.ui-field-btn:focus-visible, .ui-trigger-btn:focus-visible { outline: 3px solid #1b5cff; outline-offset: 1px; }
+
+/* textarea */
+.ui-area { flex-direction: column; align-items: stretch; gap: 0; padding: .1rem .8rem; }
+.ui-area textarea { min-height: 88px; padding: .55rem 0; line-height: 1.8; resize: vertical; }
+.ui-count { align-self: flex-end; padding-bottom: .35rem; font-size: .72rem; font-weight: 700; color: #5b6b84; }
+.ui-field--bare { display: block; min-height: 0; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none !important; }
+
+/* رقم */
+.ui-num { width: auto; min-width: 128px; max-width: 200px; padding-inline: .3rem; }
+.ui-num.is-plain { padding-inline: .8rem; }
+.ui-num .ui-field-input { text-align: center; }
+
+/* trigger (تاريخ / وقت / لون) */
+.ui-trigger { padding-inline-end: .4rem; }
+.ui-trigger-btn {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: .55rem; min-height: 40px; padding: 0;
+  font: inherit; color: inherit; text-align: start; background: transparent; border: 0; cursor: pointer; outline: none;
+}
+.ui-trigger-btn[data-empty] { color: #8e96a6; }
+.ui-trigger-btn:disabled { cursor: not-allowed; }
+.ui-trigger-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-compact { min-height: 36px; font-size: .8rem; }
+.ui-compact .ui-trigger-btn { min-height: 34px; }
+.ui-req { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.ui-swatch { flex: none; width: 20px; height: 20px; border: 2px solid #07173d; border-radius: 50%; }
+.ui-dt { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: .5rem; }
+
+/* ---------- Popover ---------- */
+.ui-pop-scrim { position: fixed; inset: 0; z-index: 259; background: transparent; }
+.ui-pop {
+  position: fixed; z-index: 260; max-width: calc(100vw - 16px); padding: .75rem; outline: none;
+  font-family: var(--font-jakarta), var(--font-plexar), system-ui, sans-serif; color: #07173d;
+  background: #fffdf6; border: 1px solid #e0d5bb; border-top: 3px solid #ffc43c; border-radius: 14px;
+  box-shadow: 0 22px 40px rgba(60, 40, 10, .22); animation: ui-pop-in .16s ease-out;
+}
+html[lang="ar"] .ui-pop { font-family: var(--font-plexar), var(--font-jakarta), system-ui, sans-serif; }
+@keyframes ui-pop-in { from { opacity: 0; translate: 0 -6px; } }
+@keyframes ui-sheet-in { from { opacity: 0; translate: 0 30px; } }
+.ui-pop-foot { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-top: .6rem; padding-top: .55rem; border-top: 1.5px dashed #e0d5bb; }
+.ui-pop-link { padding: .3rem .7rem; font: 800 .8rem inherit; font-family: inherit; color: #1b5cff; background: none; border: 0; border-radius: 8px; cursor: pointer; }
+.ui-pop-link:hover:not(:disabled) { background: #eff6ff; }
+.ui-pop-link:disabled { opacity: .4; cursor: not-allowed; }
+.ui-pop-link.is-danger { color: #dc2626; }
+.ui-pop-link.is-danger:hover { background: #fee2e2; }
+.ui-pop-done { margin-inline-start: auto; padding: .45rem 1.3rem; font: 800 .84rem inherit; font-family: inherit; color: #07173d; background: #ffc43c; border: 0; border-radius: 999px; cursor: pointer; }
+.ui-pop-done:hover { background: #f5b400; }
+.ui-pop button:focus-visible { outline: 3px solid #1b5cff; outline-offset: 1px; }
+
+/* تقويم */
+.ui-cal { width: 292px; }
+.ui-cal-head { display: grid; grid-template-columns: 30px 30px minmax(0, 1fr) 30px 30px; align-items: center; gap: .15rem; margin-bottom: .5rem; }
+.ui-cal-head strong { text-align: center; font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-cal-head button { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; color: #07173d; background: #fff3cf; border: 0; border-radius: 50%; cursor: pointer; }
+.ui-cal-head button:hover { background: #ffc43c; }
+.ui-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.ui-cal-dow { padding: .25rem 0; text-align: center; font-size: .68rem; font-weight: 800; color: #5b6b84; }
+.ui-cal-day { display: grid; place-items: center; aspect-ratio: 1; padding: 0; font: 700 .84rem inherit; font-family: inherit; color: #07173d; background: transparent; border: 0; border-radius: 10px; cursor: pointer; }
+.ui-cal-day:hover:not(:disabled) { background: #fff3cf; }
+.ui-cal-day.is-today { box-shadow: inset 0 0 0 2px #ffc43c; }
+.ui-cal-day.is-sel { color: #fff; background: #07173d; box-shadow: none; }
+.ui-cal-day:disabled { opacity: .3; cursor: not-allowed; }
+
+/* وقت */
+.ui-time { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; width: 190px; }
+.ui-time-col { position: relative; display: grid; align-content: start; gap: 2px; max-height: 220px; padding: 2px; overflow-y: auto; scrollbar-width: thin; }
+.ui-time-opt { padding: .45rem 0; font: 700 .88rem inherit; font-family: inherit; text-align: center; color: #07173d; background: transparent; border: 0; border-radius: 8px; cursor: pointer; }
+.ui-time-opt:hover { background: #fff3cf; }
+.ui-time-opt.is-sel { color: #fff; background: #07173d; }
+
+/* لون */
+.ui-colors { display: grid; grid-template-columns: repeat(6, 32px); gap: .45rem; margin-bottom: .7rem; }
+.ui-color { width: 32px; height: 32px; padding: 0; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1.5px #ddd6c4; cursor: pointer; }
+.ui-color.is-sel { box-shadow: 0 0 0 2.5px #07173d; }
+
+/* ---------- Check / Switch ---------- */
+.ui-check { display: inline-flex; align-items: center; gap: .6rem; padding: .2rem 0; font: 700 .86rem inherit; font-family: inherit; text-align: start; color: #07173d; background: none; border: 0; cursor: pointer; }
+.ui-check:disabled { opacity: .5; cursor: not-allowed; }
+.ui-check:focus-visible { outline: 3px solid #1b5cff; outline-offset: 2px; border-radius: 8px; }
+.ui-check-box { flex: none; position: relative; display: grid; place-items: center; width: 22px; height: 22px; color: transparent; background: #fff; border: 2px solid #07173d; border-radius: 7px; transition: background .2s, color .2s; }
+.ui-check[aria-checked="true"] .ui-check-box { color: #07173d; background: #ffc43c; }
+.ui-check--switch .ui-check-box { width: 44px; height: 26px; border: 0; background: #d9d2bf; border-radius: 999px; }
+.ui-check--switch .ui-check-box::after { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 20px; height: 20px; background: #fff; border-radius: 50%; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: translate .2s; }
+.ui-check--switch[aria-checked="true"] .ui-check-box { background: #16a34a; }
+html[dir="ltr"] .ui-check--switch[aria-checked="true"] .ui-check-box::after { translate: 18px 0; }
+html[dir="rtl"] .ui-check--switch[aria-checked="true"] .ui-check-box::after { translate: -18px 0; }
+
+/* ---------- داخل الداشبورد (بدل قواعد .form-input القديمة) ---------- */
+.filters-row .ui-field { width: 210px; max-width: 100%; }
+.filters-row .ui-num { width: auto; }
+.bx-manual .ui-field { flex: 1; min-width: 0; }
+.tt-times { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.tt-times .ui-field { flex: 1 1 92px; width: auto; min-width: 92px; }
+.lc-search { flex: 1 1 260px; min-width: min(220px, 100%); max-width: 380px; }
+
+@media (max-width: 640px) {
+  .portal-content .panel-head .ui-field,
+  .toolbar-row > .ui-field { flex: 1 1 100%; width: 100% !important; min-width: 0 !important; max-width: 100%; }
+  .filters-row > .ui-field { flex: 1 1 100%; width: 100%; }
+  .portal-content .data-table td .ui-field { width: 100% !important; min-width: 0 !important; max-width: none; }
+  .ui-field-input, .ui-trigger-btn { font-size: 16px; }
+  .lc-search { max-width: none; }
+}
+@media (max-width: 420px) {
+  .ui-dt { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Bottom sheet على الموبايل */
+@media (max-width: 560px) {
+  .ui-pop-scrim { background: rgba(7, 23, 61, .5); }
+  .ui-pop {
+    top: auto !important; bottom: .6rem !important; left: .6rem !important; right: .6rem !important;
+    width: auto; max-width: none; padding: 1rem; border-radius: 20px; animation: ui-sheet-in .2s ease-out;
+  }
+  .ui-cal, .ui-time { width: 100%; }
+  .ui-cal-day { aspect-ratio: auto; height: 42px; }
+  .ui-time-col { max-height: 240px; }
+  .ui-colors { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .ui-color { width: 100%; height: auto; aspect-ratio: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-pop { animation: none; }
+  .ui-field, .ui-check-box, .ui-check-box::after { transition: none; }
+}

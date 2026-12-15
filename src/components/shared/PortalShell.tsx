@@ -331,7 +331,12 @@ export function PortalShell({ allowedRoles, school, navItems, activeTab, onTabCh
           <SchoolCrest school={school} size={44} variant="glass" />
           <div className="nx-brand-text">
             <strong>{schoolName}</strong>
-            <small>{school.academicYear || "2026 - 2027"}</small>
+            {school.academicYear?.trim() && (
+              <small>
+                {ar ? "العام الدراسي" : "Academic Year"}{" "}
+                <bdi dir="ltr">{school.academicYear.trim()}</bdi>
+              </small>
+            )}
           </div>
         </div>
 

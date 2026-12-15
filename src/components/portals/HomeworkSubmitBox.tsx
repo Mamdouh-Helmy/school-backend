@@ -5,6 +5,7 @@ import { FileText, Paperclip, Send, X } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch } from "@/lib/api";
 import { FileUploader } from "@/components/shared/FileUploader";
+import { TextArea } from "@/components/shared/Fields";
 
 const MAX_FILES = 5;
 const MAX_TEXT = 5000;
@@ -29,7 +30,7 @@ const styles = `
 .hsb-head small{font-weight:600;font-size:.75rem;opacity:.75;font-variant-numeric:tabular-nums}
 .hsb-page{position:relative}
 .hsb-page::before{content:"";position:absolute;top:0;bottom:0;inset-inline-start:2.4rem;
-  width:2px;background:#f4a7b3;pointer-events:none}
+  width:2px;background:#f4a7b3;pointer-events:none;z-index:1}
 .hsb-text{display:block;width:100%;box-sizing:border-box;min-height:160px;resize:vertical;border:0;
   font:inherit;font-size:1rem;line-height:32px;color:var(--navy,#0f1f4d);
   padding-block:0;padding-inline:3.3rem 1.1rem;
@@ -38,7 +39,7 @@ const styles = `
 .hsb-body{padding:1rem 1.1rem 1.1rem;display:grid;gap:.8rem;border-top:1px solid var(--line,#e7e1d2)}
 .hsb-add{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;
   padding:.8rem 1rem;border-radius:14px;border:2px dashed #e3b23c;background:#fff9e8}
-.hsb-add-info{display:flex;align-items:center;gap:.65rem;color:var(--navy,#0f1f4d)}
+.hsb-add-info{display:flex;align-items:center;gap:.65rem;color:var(--navy,#0f1f4d);min-width:0}
 .hsb-add-info b{display:block;font-size:.88rem}
 .hsb-add-info small{color:#6b6f7b;font-size:.75rem}
 .hsb-files{list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
@@ -58,7 +59,12 @@ const styles = `
 .hsb-send:hover:not(:disabled){background:var(--navy,#0f1f4d)}
 .hsb-send:disabled{opacity:.6;cursor:wait}
 .hsb-send:focus-visible,.hsb-x:focus-visible{outline:3px solid var(--accent,#ffc43d);outline-offset:2px}
-@media (max-width:480px){.hsb-send{width:100%;justify-content:center}}
+@media (max-width:480px){
+  .hsb-send{width:100%;justify-content:center}
+  .hsb-page::before{inset-inline-start:1.7rem}
+  .hsb-text{padding-inline:2.5rem .8rem;font-size:16px}
+  .hsb-add{flex-direction:column;align-items:stretch}
+}
 `;
 
 export function HomeworkSubmitBox({ homeworkId, initial, onDone }: Props) {
@@ -103,8 +109,9 @@ export function HomeworkSubmitBox({ homeworkId, initial, onDone }: Props) {
       </div>
 
       <div className="hsb-page">
-        <textarea
-          className="hsb-text"
+        <TextArea
+          bare
+          inputClassName="hsb-text"
           maxLength={MAX_TEXT}
           aria-label={ar ? "إجابتك" : "Your answer"}
           placeholder={ar ? "اكتب إجابتك هنا..." : "Write your answer here..."}

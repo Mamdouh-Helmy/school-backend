@@ -471,14 +471,19 @@ export interface LocaleDictionary {
       details: string;
       timestamp: string;
     };
-    settings: {
+        settings: {
       schoolNameAr: string;
       schoolNameEn: string;
       logoUrl: string;
       primaryColor: string;
       academicYear: string;
+      contactTitle: string;
+      contactHint: string;
       phone: string;
+      phone2: string;
+      email: string;
       address: string;
+      addressEn: string;
     };
   };
 }

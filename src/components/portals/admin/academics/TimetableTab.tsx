@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Clock, Minus, Plus, RefreshCw, Trash2, User } from "lucide-react";
+import { Minus, Plus, RefreshCw, Trash2, User } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch } from "@/lib/api";
 import { useConfirm } from "@/components/shared/ConfirmDialog";
 import { Select } from "@/components/shared/Select";
+import { TimeField } from "@/components/shared/Fields";
 import { NoticeBox, classLabel, useNotice, type AssignmentItem, type ClassItem, type TimetableItem } from "./shared";
 
 const MAX_PERIODS = 12;
@@ -28,11 +29,11 @@ const styles = `
 .tt-sum span{display:inline-flex;align-items:center;gap:.4rem;padding:.25rem .8rem;font-size:.78rem;font-weight:800;color:var(--navy);border-radius:999px;border:1px solid rgba(7,23,61,.08)}
 .tt-sum small{font-weight:700;opacity:.7}
 .tt-add{display:flex;align-items:flex-end;flex-wrap:wrap;gap:.8rem;margin-bottom:1rem}
-.tt-add .form-field{margin:0;min-width:200px}
+.tt-add .form-field{margin:0;min-width:min(200px,100%)}
 .tt-days{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:1.1rem;align-items:start}
-.tt-day{overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 1px 2px rgba(60,40,10,.05)}
-.tt-day-h{display:flex;align-items:center;gap:.6rem;padding:.7rem .9rem;background:var(--accent-soft);border-bottom:1px dashed var(--line-strong)}
-.tt-day-h h3{margin:0;flex:1;font:700 1.1rem var(--f-display);color:var(--navy)}
+.tt-day{min-width:0;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 1px 2px rgba(60,40,10,.05)}
+.tt-day-h{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem;padding:.7rem .9rem;background:var(--accent-soft);border-bottom:1px dashed var(--line-strong)}
+.tt-day-h h3{margin:0;flex:1;min-width:70px;font:700 1.1rem var(--f-display);color:var(--navy)}
 .tt-step{display:inline-flex;align-items:center;gap:.35rem;padding:.15rem;background:#fff;border:1.5px solid var(--line);border-radius:999px}
 .tt-step button{display:grid;place-items:center;width:28px;height:28px;padding:0;color:var(--navy);background:var(--accent);border:0;border-radius:50%;cursor:pointer}
 .tt-step button:disabled{opacity:.4;cursor:not-allowed}
@@ -45,9 +46,7 @@ const styles = `
 .tt-p{display:grid;place-items:center;width:34px;height:34px;margin-top:.15rem;font:800 .9rem var(--f-body);color:var(--navy);background:#fff;border:1.5px solid var(--line);border-radius:50%}
 .tt-cell{display:grid;gap:.4rem;min-width:0}
 .tt-teacher{display:inline-flex;align-items:center;gap:.3rem;font-size:.76rem;font-weight:700;color:var(--ink-2)}
-.tt-times{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
-.tt-times .form-input{width:auto;min-height:34px;padding:.2rem .5rem;font-size:.8rem}
-.tt-times svg{color:var(--muted)}
+@media(max-width:420px){.tt-row{grid-template-columns:minmax(0,1fr)}.tt-p{width:28px;height:28px;margin:0}}
 `;
 
 export function TimetableTab({ classes, ar }: { classes: ClassItem[]; ar: boolean }) {
@@ -238,7 +237,7 @@ function ClassTimetable({ classId, ar }: { classId: string; ar: boolean }) {
   }
 
   function saveTime(e: TimetableItem, field: "startTime" | "endTime", value: string) {
-    if (pad(e[field]) === value) return;
+    if (!value || pad(e[field]) === value) return;
     return mutate(async () => {
       await apiFetch(`/api/admin/timetable/${e._id}`, { method: "PATCH", body: JSON.stringify({ [field]: value }) });
     });
@@ -326,10 +325,21 @@ function ClassTimetable({ classId, ar }: { classId: string; ar: boolean }) {
                                   <User size={13} />
                                   {e.teacher?.name ?? L("بدون مدرس", "No teacher")}
                                 </span>
-                                <div className="tt-times" key={`${e._id}-${e.startTime}-${e.endTime}`} dir="ltr">
-                                  <Clock size={14} aria-hidden="true" />
-                                  <input type="time" className="form-input" defaultValue={pad(e.startTime)} onBlur={(ev) => saveTime(e, "startTime", ev.target.value)} aria-label={L("من", "From")} />
-                                  <input type="time" className="form-input" defaultValue={pad(e.endTime)} onBlur={(ev) => saveTime(e, "endTime", ev.target.value)} aria-label={L("إلى", "To")} />
+                                <div className="tt-times" key={`${e._id}-${e.startTime}-${e.endTime}`}>
+                                  <TimeField
+                                    compact
+                                    clearable={false}
+                                    value={pad(e.startTime)}
+                                    aria-label={L("من", "From")}
+                                    onCommit={(v) => saveTime(e, "startTime", v)}
+                                  />
+                                  <TimeField
+                                    compact
+                                    clearable={false}
+                                    value={pad(e.endTime)}
+                                    aria-label={L("إلى", "To")}
+                                    onCommit={(v) => saveTime(e, "endTime", v)}
+                                  />
                                 </div>
                               </>
                             )}

@@ -232,9 +232,9 @@ export const ar: LocaleDictionary = {
       ],
     },
     footer: {
-      address: "شارع المعرفة التعليمي، الحي الأكاديمي",
+      address: "شارع بالس، شهر العسل، البيطاش، الإسكندرية",
       hours: "ساعات الاستقبال: الأحد – الخميس، 7:00 صباحاً – 4:00 عصراً",
-      contactLine: "+20 100 555 0142 • office@school.edu",
+      contactLine: "+201000355323 • 033089777 • resalaschool2022@gmail.com",
       campusHeading: "المدرسة",
       portalSignIn: "تسجيل الدخول للبوابة",
       copyright: "جميع الحقوق محفوظة",
@@ -599,8 +599,14 @@ export const ar: LocaleDictionary = {
       logoUrl: "شعار المدرسة (رابط أو رفع صورة)",
       primaryColor: "اللون الأساسي للهوية",
       academicYear: "العام الدراسي الحالي",
-      phone: "هاتف المدرسة",
-      address: "عنوان المدرسة",
+      contactTitle: "بيانات التواصل",
+      contactHint:
+        "بتظهر في فوتر الصفحة الرئيسية وصفحة تسجيل الدخول. سيب الحقل فاضي لو عايز تخفيه.",
+      phone: "الهاتف الأساسي (موبايل)",
+      phone2: "هاتف إضافي (أرضي)",
+      email: "البريد الإلكتروني",
+      address: "عنوان المدرسة (بالعربية)",
+      addressEn: "عنوان المدرسة (بالإنجليزية)",
     },
   },
 };

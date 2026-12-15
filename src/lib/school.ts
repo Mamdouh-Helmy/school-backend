@@ -7,9 +7,17 @@ export interface PublicSchoolInfo {
   schoolNameEn: string;
   logoUrl?: string;
   primaryColor: string;
+  /** العام الدراسي الحالي: بيجي من إعدادات المدرسة بس */
   academicYear?: string;
+  /** الموبايل الأساسي */
   phone?: string;
+  /** رقم تاني (أرضي) */
+  phone2?: string;
+  email?: string;
+  /** العنوان بالعربي */
   address?: string;
+  /** العنوان بالإنجليزي */
+  addressEn?: string;
 }
 
 export interface PublicNoticeItem {
@@ -19,13 +27,16 @@ export interface PublicNoticeItem {
   publishAt: string;
 }
 
-const DEFAULT_SCHOOL: PublicSchoolInfo = {
+// ملاحظة: مفيش academicYear هنا عن قصد، لأنه لازم يتكتب من الداشبورد
+export const DEFAULT_SCHOOL: PublicSchoolInfo = {
   schoolName: "مدرسة رسالة",
   schoolNameEn: "Resala Academy",
   primaryColor: "#1d4ed8",
-  academicYear: "2026 - 2027",
-  phone: "+20 2 2455 0142",
-  address: "12 Courtyard Avenue, Education District",
+  phone: "+201000355323",
+  phone2: "033089777",
+  email: "resalaschool2022@gmail.com",
+  address: "شارع بالس، شهر العسل، البيطاش، الإسكندرية",
+  addressEn: "Bales St, Shahr El Assal, El Bitash, Alexandria",
 };
 
 async function tryConnectFast(): Promise<boolean> {
@@ -45,7 +56,9 @@ export async function getPublicSchoolInfo(): Promise<PublicSchoolInfo> {
   if (!(await tryConnectFast())) return DEFAULT_SCHOOL;
   try {
     const doc = await SchoolSettings.findById("default")
-      .select("schoolName schoolNameEn logoUrl primaryColor academicYear phone address")
+      .select(
+        "schoolName schoolNameEn logoUrl primaryColor academicYear phone phone2 email address addressEn"
+      )
       .lean();
     if (!doc) return DEFAULT_SCHOOL;
     return {
@@ -53,9 +66,15 @@ export async function getPublicSchoolInfo(): Promise<PublicSchoolInfo> {
       schoolNameEn: doc.schoolNameEn || DEFAULT_SCHOOL.schoolNameEn,
       logoUrl: doc.logoUrl || undefined,
       primaryColor: doc.primaryColor || DEFAULT_SCHOOL.primaryColor,
-      academicYear: doc.academicYear || DEFAULT_SCHOOL.academicYear,
+      // من الإعدادات بس: لو فاضي يرجع undefined والواجهة تخفيه
+      academicYear: doc.academicYear?.trim() || undefined,
       phone: doc.phone || DEFAULT_SCHOOL.phone,
       address: doc.address || DEFAULT_SCHOOL.address,
+      addressEn: doc.addressEn || DEFAULT_SCHOOL.addressEn,
+      // لو الأدمن مسح الحقل (نص فاضي) يتشال فعلاً من الموقع؛
+      // ولو الحقل مش موجود أصلاً في الداتابيز (دوك قديم) ياخد القيمة الافتراضية
+      phone2: doc.phone2 ?? DEFAULT_SCHOOL.phone2,
+      email: doc.email ?? DEFAULT_SCHOOL.email,
     };
   } catch {
     return DEFAULT_SCHOOL;

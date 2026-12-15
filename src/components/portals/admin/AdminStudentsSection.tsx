@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { ChevronLeft, ChevronRight, Copy, Edit3, Plus, Printer, QrCode, RefreshCw, Search, Trash2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, Edit3, Plus, Printer, QrCode, RefreshCw, Trash2, X } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch } from "@/lib/api";
 import { bare, words } from "@/lib/search";
 import { useConfirm } from "@/components/shared/ConfirmDialog";
 import { Select } from "@/components/shared/Select";
+import { DateField, SearchField, TextField } from "@/components/shared/Fields";
 import { ProfileModal } from "./ProfileModal";
 
 export interface AdminClassOption { _id: string; name: string; grade: string; year: string }
@@ -31,11 +32,10 @@ const HUES = ["#ffe47e", "#ffd9e4", "#d6f5ea", "#dbe8ff", "#efe3c8", "#e5dcff"];
 const hue = (s: string) => HUES[Array.from(s).reduce((n, c) => n + c.charCodeAt(0), 0) % HUES.length];
 
 const styles = `
-.sx-search{position:relative;display:flex;align-items:center;margin-bottom:.8rem}
-.sx-search>svg{position:absolute;inset-inline-start:1.1rem;color:var(--muted);pointer-events:none}
-.sx-search input{width:100%;min-height:54px;padding-block:.6rem;padding-inline:3rem;font:700 1rem var(--f-body);color:var(--navy);background:#fff;border:2px solid var(--navy);border-radius:999px;box-shadow:4px 4px 0 var(--navy);outline:0}
-.sx-search input:focus{box-shadow:4px 4px 0 var(--accent)}
-.sx-search button{position:absolute;inset-inline-end:.7rem;display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:var(--accent-soft);color:var(--navy);cursor:pointer}
+.sx-search{min-height:54px;margin-bottom:.8rem;padding-inline:1.1rem .7rem;border:2px solid var(--navy);border-radius:999px;box-shadow:4px 4px 0 var(--navy)}
+.sx-search:focus-within{border-color:var(--navy);box-shadow:4px 4px 0 var(--accent)}
+.sx-search .ui-field-input{font:700 1rem var(--f-body);color:var(--navy)}
+.sx-search .ui-field-btn{width:34px;height:34px}
 .sx-filters{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;margin-bottom:1rem}
 .sx-chip{padding:.4rem .95rem;font:800 .8rem var(--f-body);color:var(--navy);background:#fff;border:1.5px solid var(--line);border-radius:999px;cursor:pointer}
 .sx-chip.is-on{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -45,21 +45,24 @@ const styles = `
 .sx-row{display:grid;grid-template-columns:46px minmax(0,1.6fr) minmax(0,1fr) auto auto;gap:.9rem;align-items:center;padding:.7rem .9rem;background:#fff;border:1px solid var(--line);border-inline-start:6px solid var(--c);border-radius:16px}
 .sx-row:hover{border-color:var(--navy);border-inline-start-color:var(--c)}
 .sx-av{display:grid;place-items:center;width:46px;height:46px;font:800 1.1rem var(--f-display);color:var(--navy);background:var(--c);border-radius:50%}
-.sx-name{padding:0;border:0;background:none;font:800 .98rem var(--f-body);color:var(--navy);text-align:start;cursor:pointer}
+.sx-name{padding:0;border:0;background:none;font:800 .98rem var(--f-body);color:var(--navy);text-align:start;cursor:pointer;overflow-wrap:anywhere}
 .sx-name mark{background:#ffe47e;color:inherit;border-radius:4px}
 .sx-sub{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.2rem;font-size:.76rem;font-weight:700;color:var(--muted)}
 .sx-actions{display:flex;gap:.35rem}
 .sx-actions button{display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:50%;cursor:pointer}
 .sx-pager{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;justify-content:space-between;margin-top:1.1rem;font-size:.82rem;font-weight:700;color:var(--muted)}
-.sx-pages{display:flex;gap:.3rem;align-items:center}
+.sx-pages{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center}
 .sx-pages button{display:grid;place-items:center;min-width:36px;height:36px;font:800 .82rem var(--f-body);color:var(--navy);background:#fff;border:1.5px solid var(--line);border-radius:10px;cursor:pointer}
 .sx-pages button.is-on{background:var(--accent);border-color:var(--navy)}
 .sx-pages button:disabled{opacity:.4;cursor:not-allowed}
 .sx-size{display:flex;gap:.5rem;align-items:center}
+.sx-qr{display:inline-block;max-width:100%;margin-bottom:1rem;padding:1.5rem;border:2px solid var(--navy);border-radius:20px}
+.sx-qr img{max-width:100%;height:auto}
 @media(max-width:720px){
   .sx-row{grid-template-columns:46px minmax(0,1fr) auto}
   .sx-info,.sx-actions{grid-column:1/-1}
   .sx-bus{width:100%;margin:0}
+  .sx-pager{justify-content:center}
 }
 `;
 
@@ -253,6 +256,7 @@ export function AdminStudentsSection() {
   const numbers = Array.from({ length: pages }, (_, i) => i + 1).filter((n) => n === 1 || n === pages || Math.abs(n - page) <= 1);
   const Prev = ar ? ChevronRight : ChevronLeft;
   const Next = ar ? ChevronLeft : ChevronRight;
+  const todayISO = new Date().toISOString().slice(0, 10);
 
   return (
     <div>
@@ -269,22 +273,15 @@ export function AdminStudentsSection() {
           </button>
         </div>
 
-        <div className="sx-search">
-          <Search size={20} />
-          <input
-            type="text"
-            value={q}
-            onChange={(e) => search(e.target.value)}
-            onKeyDown={(e) => e.key === "Escape" && search("")}
-            placeholder={L("اسم الطالب، الكود، ولي الأمر أو رقم التليفون...", "Name, ID, guardian or phone...")}
-            aria-label={L("بحث عن طالب", "Search students")}
-          />
-          {q && (
-            <button type="button" onClick={() => search("")} aria-label={L("مسح البحث", "Clear search")}>
-              <X size={16} />
-            </button>
-          )}
-        </div>
+        <SearchField
+          className="sx-search"
+          autoComplete="off"
+          value={q}
+          onChange={(e) => search(e.target.value)}
+          onKeyDown={(e) => e.key === "Escape" && search("")}
+          placeholder={L("اسم الطالب، الكود، ولي الأمر أو رقم التليفون...", "Name, ID, guardian or phone...")}
+          aria-label={L("بحث عن طالب", "Search students")}
+        />
 
         <div className="sx-filters">
           {[{ _id: "", name: t.common.all }, ...classes].map((c) => (
@@ -386,8 +383,8 @@ export function AdminStudentsSection() {
             </div>
             <form onSubmit={handleSubmit}>
               <div className="form-field">
-                <label className="form-label">{t.admin.students.fullName}</label>
-                <input required minLength={3} autoFocus className="form-input" value={form.fullName} onChange={(e) => set("fullName", e.target.value)} />
+                <label className="form-label" htmlFor="stu-name">{t.admin.students.fullName}</label>
+                <TextField id="stu-name" required minLength={3} autoFocus value={form.fullName} onChange={(e) => set("fullName", e.target.value)} />
               </div>
               <div className="form-grid-2">
                 <div className="form-field">
@@ -404,12 +401,12 @@ export function AdminStudentsSection() {
                   </Select>
                 </div>
                 <div className="form-field">
-                  <label className="form-label">{t.admin.students.guardianName}</label>
-                  <input className="form-input" value={form.guardianName} onChange={(e) => set("guardianName", e.target.value)} />
+                  <label className="form-label" htmlFor="stu-guardian">{t.admin.students.guardianName}</label>
+                  <TextField id="stu-guardian" value={form.guardianName} onChange={(e) => set("guardianName", e.target.value)} />
                 </div>
                 <div className="form-field">
-                  <label className="form-label">{t.admin.students.guardianPhone}</label>
-                  <input type="tel" className="form-input" value={form.guardianPhone} onChange={(e) => set("guardianPhone", e.target.value)} />
+                  <label className="form-label" htmlFor="stu-phone">{t.admin.students.guardianPhone}</label>
+                  <TextField id="stu-phone" type="tel" inputMode="tel" dir="ltr" value={form.guardianPhone} onChange={(e) => set("guardianPhone", e.target.value)} />
                 </div>
               </div>
               {editing ? (
@@ -422,8 +419,8 @@ export function AdminStudentsSection() {
                 </div>
               ) : (
                 <div className="form-field">
-                  <label className="form-label">{t.admin.students.dob}</label>
-                  <input type="date" className="form-input" value={form.dateOfBirth} onChange={(e) => set("dateOfBirth", e.target.value)} />
+                  <label className="form-label" htmlFor="stu-dob">{t.admin.students.dob}</label>
+                  <DateField id="stu-dob" max={todayISO} value={form.dateOfBirth} onChange={(e) => set("dateOfBirth", e.target.value)} />
                 </div>
               )}
               <div className="modal-actions">
@@ -472,7 +469,7 @@ export function AdminStudentsSection() {
               <h3 className="modal-title">{t.admin.students.qrTitle}</h3>
               <button type="button" className="modal-close" onClick={() => setQrStudent(null)} aria-label={t.common.close}><X size={20} /></button>
             </div>
-            <div style={{ border: "2px solid var(--navy)", borderRadius: 20, padding: "1.5rem", display: "inline-block", marginBottom: "1rem" }}>
+            <div className="sx-qr">
               <div style={{ fontWeight: 800, fontSize: "1.1rem", color: "var(--navy)" }}>{qrStudent.fullName}</div>
               <div style={{ fontSize: ".86rem", color: "var(--blue)", fontWeight: 700, marginBottom: ".75rem" }}>
                 {qrStudent.studentCode} · {qrStudent.schoolClass?.name}

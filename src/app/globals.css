@@ -2311,3 +2311,137 @@ html[lang="ar"] .lp-lg-field label { letter-spacing: 0; }
 @media (prefers-reduced-motion: reduce) {
   .lp-links a::after { transition: none; }
 }
+
+
+/* بيانات التواصل في الفوتر */
+.lp-ft-contact {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+.lp-ft-contact a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.lp-ft-contact a:hover {
+  text-decoration: underline;
+}
+
+/* بيانات التواصل في صفحة الدخول */
+.lp-lg-contact {
+  margin-top: 1.25rem;
+  display: grid;
+  gap: 0.55rem;
+  max-width: 460px;
+}
+.lp-lg-contact > strong {
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  color: var(--navy, #0a2259);
+}
+.lp-lg-contact ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+.lp-lg-contact li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-size: 0.86rem;
+  color: var(--ink-2, #3a4660);
+  line-height: 1.5;
+}
+.lp-lg-contact li svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--blue, #1b5cff);
+}
+.lp-lg-contact a {
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.lp-lg-contact a:hover {
+  text-decoration: underline;
+}
+
+/* شريط التواصل العلوي في الهيدر */
+.lp-topbar {
+  background: var(--navy, #0a2259);
+  color: #fff;
+  font-size: 0.78rem;
+  max-height: 40px;
+  overflow: hidden;
+  transition: max-height 0.25s ease, opacity 0.2s ease;
+}
+.lp-header.is-scrolled .lp-topbar {
+  max-height: 0;
+  opacity: 0;
+}
+.lp-topbar-in {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 34px;
+}
+.lp-topbar-contact {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  flex-wrap: wrap;
+}
+.lp-topbar a,
+.lp-topbar-addr {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.lp-topbar a:hover {
+  text-decoration: underline;
+}
+.lp-topbar-addr {
+  opacity: 0.85;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* بيانات التواصل جوه قايمة الموبايل */
+.lp-links .lp-menu-contact {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .lp-topbar {
+    display: none;
+  }
+  .lp-links.open .lp-menu-contact {
+    display: grid;
+    gap: 0.6rem;
+    margin-top: 0.75rem;
+    padding-top: 0.85rem;
+    border-top: 1px dashed var(--line-strong, rgba(10, 34, 89, 0.25));
+    font-size: 0.85rem;
+  }
+  .lp-menu-contact a,
+  .lp-menu-contact span {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    color: inherit;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+}

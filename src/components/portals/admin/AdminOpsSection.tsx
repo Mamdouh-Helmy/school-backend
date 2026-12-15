@@ -1,5 +1,5 @@
 // admin/AdminOpsSection.tsx  (استبدال)
-// الجديد: حذف سجل حضور + فلاتر وصفحات، PDF للنتيجة، أجهزة مرتبطة بتفاصيل حقيقية (موديل + GPS)، سجل عمليات مفهوم
+// حذف سجل حضور + فلاتر وصفحات، PDF للنتيجة، أجهزة مرتبطة بتفاصيل حقيقية (موديل + GPS)، سجل عمليات مفهوم
 "use client";
 
 import { Fragment, useEffect, useState, useCallback, type FormEvent } from "react";
@@ -18,6 +18,7 @@ import {
 } from "@/lib/auditLabels";
 
 import { Select } from "@/components/shared/Select";
+import { DateField, DateTimeField, SearchField, TextField } from "@/components/shared/Fields";
 
 function Pager({ page, total, limit, onPage }: { page: number; total: number; limit: number; onPage: (p: number) => void }) {
   const { t } = useLanguage();
@@ -149,19 +150,19 @@ export function AdminBusesSection() {
       {error && <div className="alert-box alert-box--error">{error}</div>}
       {success && <div className="alert-box alert-box--success">{success}</div>}
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))", gap: "1.25rem" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 290px), 1fr))", gap: "1.25rem" }}>
         <div className="panel-card">
           <h2 className="panel-title" style={{ marginBottom: "1rem" }}>
             {editingId ? t.admin.buses.editBus : t.admin.buses.addBus}
           </h2>
           <form onSubmit={saveBus}>
             <div className="form-field">
-              <label className="form-label">{t.admin.buses.busName}</label>
-              <input type="text" required className="form-input" value={name} onChange={(e) => setName(e.target.value)} />
+              <label className="form-label" htmlFor="bus-name">{t.admin.buses.busName}</label>
+              <TextField id="bus-name" required value={name} onChange={(e) => setName(e.target.value)} />
             </div>
             <div className="form-field">
-              <label className="form-label">{t.admin.buses.plate}</label>
-              <input type="text" className="form-input" value={plate} onChange={(e) => setPlate(e.target.value)} />
+              <label className="form-label" htmlFor="bus-plate">{t.admin.buses.plate}</label>
+              <TextField id="bus-plate" value={plate} onChange={(e) => setPlate(e.target.value)} />
             </div>
             <div className="form-field">
               <label className="form-label">{t.admin.buses.supervisor}</label>
@@ -181,7 +182,7 @@ export function AdminBusesSection() {
                 </Select>
               </div>
             )}
-            <div style={{ display: "flex", gap: "0.6rem" }}>
+            <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
               <button type="submit" className="btn-pill-blue">
                 <Plus size={15} /> {editingId ? t.common.save : t.admin.buses.addBus}
               </button>
@@ -220,6 +221,7 @@ export function AdminBusesSection() {
                           type="button"
                           className="btn-outline"
                           style={{ padding: "0.3rem 0.55rem" }}
+                          aria-label={t.common.edit}
                           onClick={() => {
                             setEditingId(b._id);
                             setName(b.name);
@@ -230,7 +232,7 @@ export function AdminBusesSection() {
                         >
                           <Edit3 size={14} />
                         </button>
-                        <button type="button" className="btn-danger-soft" style={{ padding: "0.3rem 0.55rem" }} onClick={() => deleteBus(b)}>
+                        <button type="button" className="btn-danger-soft" style={{ padding: "0.3rem 0.55rem" }} aria-label={t.common.delete} onClick={() => deleteBus(b)}>
                           <Trash2 size={14} />
                         </button>
                       </div>
@@ -278,7 +280,7 @@ export function AdminBusesSection() {
                     </span>
                   </td>
                   <td>
-                    <button type="button" className="btn-danger-soft" style={{ padding: "0.3rem 0.55rem" }} onClick={() => deleteScanLog(log._id)}>
+                    <button type="button" className="btn-danger-soft" style={{ padding: "0.3rem 0.55rem" }} aria-label={t.common.delete} onClick={() => deleteScanLog(log._id)}>
                       <Trash2 size={14} />
                     </button>
                   </td>
@@ -430,12 +432,12 @@ export function AdminAttendanceSection() {
         <div className="panel-head">
           <h2 className="panel-title">{t.admin.nav.attendance} ({total})</h2>
           <div className="filters-row">
-            <input
-              type="date"
-              className="form-input"
-              style={{ width: "auto" }}
+            <DateField
+              style={{ width: 190 }}
               value={date}
+              placeholder={ar ? "النهاردة" : "Today"}
               title={date ? undefined : ar ? "فاضي = النهاردة" : "Empty = today"}
+              aria-label={t.common.date}
               onChange={(e) => { setDate(e.target.value); setPage(1); }}
             />
             <Select className="form-select" style={{ width: "auto" }} value={tripFilter} onChange={(e) => { setTripFilter(e.target.value); setPage(1); }}>
@@ -710,13 +712,11 @@ export function AdminExamsSection({ school }: { school?: PublicSchoolInfo }) {
                   </td>
                   <td>
                     {ex.status === "open" ? (
-                      <input
-                        type="datetime-local"
-                        className="form-input"
-                        style={{ width: "auto" }}
+                      <DateTimeField
+                        style={{ minWidth: 280 }}
+                        aria-label={t.admin.exams.releaseAt}
                         value={releaseInputs[ex._id] ?? ""}
                         onChange={(e) => setReleaseInputs((p) => ({ ...p, [ex._id]: e.target.value }))}
-                        title={t.admin.exams.releaseNowHint}
                       />
                     ) : (
                       <span>{ex.releaseAt ? formatDateTime(ex.releaseAt, lang) : "—"}</span>
@@ -1012,7 +1012,7 @@ export function AdminDevicesSection() {
             <p style={{ margin: "0.25rem 0 0", fontSize: "0.84rem", color: "var(--muted)" }}>{t.admin.devices.subtitle}</p>
           </div>
           <div className="filters-row">
-            <input type="search" className="form-input" placeholder={ar ? "ابحث بالاسم أو رقم الطالب..." : "Search name or student ID..."} value={q} onChange={(e) => setQ(e.target.value)} />
+            <SearchField placeholder={ar ? "ابحث بالاسم أو رقم الطالب..." : "Search name or student ID..."} value={q} onChange={(e) => setQ(e.target.value)} />
             <Select className="form-select" style={{ width: "auto" }} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
               <option value="">{t.common.status}: {t.common.all}</option>
               <option value="active">{ar ? "مرتبط" : "Active"}</option>
@@ -1240,7 +1240,7 @@ export function AdminLogsSection() {
       </div>
 
       <div className="filters-row" style={{ marginBottom: "1rem", flexWrap: "wrap" }}>
-        <input type="search" className="form-input" style={{ width: 200 }} placeholder={ar ? "المنفّذ (الاسم / اسم المستخدم)" : "Actor (name / username)"} value={actorQ} onChange={(e) => setActorQ(e.target.value)} />
+        <SearchField style={{ width: 220 }} placeholder={ar ? "المنفّذ (الاسم / اسم المستخدم)" : "Actor (name / username)"} value={actorQ} onChange={(e) => setActorQ(e.target.value)} />
         <Select className="form-select" style={{ width: "auto" }} value={actionFilter} onChange={(e) => { setActionFilter(e.target.value); setPage(1); }}>
           <option value="">{t.admin.logs.action}: {t.common.all}</option>
           {actions.map((a) => (
@@ -1253,8 +1253,8 @@ export function AdminLogsSection() {
             <option key={e} value={e}>{entityLabel(e, lang)}</option>
           ))}
         </Select>
-        <input type="date" className="form-input" style={{ width: "auto" }} value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} aria-label={t.parent.filterFrom} />
-        <input type="date" className="form-input" style={{ width: "auto" }} value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} aria-label={t.parent.filterTo} />
+        <DateField style={{ width: 190 }} value={from} max={to || undefined} placeholder={t.parent.filterFrom} aria-label={t.parent.filterFrom} onChange={(e) => { setFrom(e.target.value); setPage(1); }} />
+        <DateField style={{ width: 190 }} value={to} min={from || undefined} placeholder={t.parent.filterTo} aria-label={t.parent.filterTo} onChange={(e) => { setTo(e.target.value); setPage(1); }} />
       </div>
 
       <div className="table-scroll">
@@ -1333,7 +1333,7 @@ export function AdminLogsSection() {
                             <ul style={{ margin: 0, paddingInlineStart: "1.1rem" }}>
                               {changes.map((c) => (
                                 <li key={c.key}>
-                                  <b>{c.label}</b>{c.key.startsWith("meta.") ? "" : ""}: {c.from !== undefined && <><s style={{ color: "#be123c" }}>{c.from}</s> → </>}<span style={{ color: "#15803d" }}>{c.to ?? ""}</span>
+                                  <b>{c.label}</b>: {c.from !== undefined && <><s style={{ color: "#be123c" }}>{c.from}</s> → </>}<span style={{ color: "#15803d" }}>{c.to ?? ""}</span>
                                 </li>
                               ))}
                             </ul>

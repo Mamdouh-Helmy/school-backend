@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2, Clock, FileText, Paperclip, Save, X } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch, formatDateTime } from "@/lib/api";
+import { NumberField, TextArea } from "@/components/shared/Fields";
 
 interface Submission {
   _id: string;
@@ -303,14 +304,12 @@ export function HomeworkSubmissionsPanel({ homeworkId, base, onClose }: { homewo
                           <label className="rv-label" htmlFor="rv-score">
                             {ar ? "الدرجة" : "Score"}{maxScore != null ? ` (/ ${maxScore})` : ""}
                           </label>
-                          <input
+                          <NumberField
                             id="rv-score"
-                            type="number"
-                            inputMode="decimal"
+                            className="rv-score"
                             min={0}
                             max={maxScore ?? undefined}
-                            step="0.5"
-                            className="form-input rv-score"
+                            step={0.5}
                             value={draft.score}
                             onChange={(e) => setDraft(current.student._id, { score: e.target.value })}
                           />
@@ -336,11 +335,11 @@ export function HomeworkSubmissionsPanel({ homeworkId, base, onClose }: { homewo
 
                       <div>
                         <label className="rv-label" htmlFor="rv-note">{ar ? "ملاحظة المدرس" : "Teacher note"}</label>
-                        <textarea
+                        <TextArea
                           id="rv-note"
                           rows={3}
                           maxLength={2000}
-                          className="form-textarea"
+                          counter
                           value={draft.note}
                           onChange={(e) => setDraft(current.student._id, { note: e.target.value })}
                         />

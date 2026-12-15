@@ -5,6 +5,7 @@ import { Edit3, Plus, Trash2 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch } from "@/lib/api";
 import { useConfirm } from "@/components/shared/ConfirmDialog";
+import { SearchField, TextField } from "@/components/shared/Fields";
 import { NoticeBox, Pager, classLabel, useNotice, usePaged, type ClassItem } from "./shared";
 
 const EMPTY = { id: "", name: "", grade: "", year: "2026-2027" };
@@ -48,14 +49,14 @@ export function ClassesTab({ classes, reload }: { classes: ClassItem[]; reload: 
         <h2 className="panel-title">
           {form.id ? t.admin.academics.editClass : t.admin.academics.classesTitle} ({classes.length})
         </h2>
-        <input type="search" className="form-input" style={{ width: 220 }} placeholder={t.common.search} value={list.q} onChange={(e) => list.search(e.target.value)} />
+        <SearchField style={{ width: 220 }} value={list.q} placeholder={t.common.search} onChange={(e) => list.search(e.target.value)} />
       </div>
       <NoticeBox notice={notice} />
 
       <form onSubmit={save} className="toolbar-row">
-        <input required className="form-input" placeholder={t.admin.academics.className} value={form.name} onChange={(e) => set("name", e.target.value)} />
-        <input required className="form-input" placeholder={t.admin.academics.grade} value={form.grade} onChange={(e) => set("grade", e.target.value)} />
-        <input required minLength={4} className="form-input" placeholder={t.admin.academics.year} value={form.year} onChange={(e) => set("year", e.target.value)} />
+        <TextField required placeholder={t.admin.academics.className} aria-label={t.admin.academics.className} value={form.name} onChange={(e) => set("name", e.target.value)} />
+        <TextField required placeholder={t.admin.academics.grade} aria-label={t.admin.academics.grade} value={form.grade} onChange={(e) => set("grade", e.target.value)} />
+        <TextField required minLength={4} placeholder={t.admin.academics.year} aria-label={t.admin.academics.year} value={form.year} onChange={(e) => set("year", e.target.value)} />
         <button type="submit" className="btn-pill-blue"><Plus size={15} /> {form.id ? t.common.save : t.admin.academics.addClass}</button>
         {form.id && <button type="button" className="btn-outline" onClick={() => setForm(EMPTY)}>{t.common.cancel}</button>}
       </form>

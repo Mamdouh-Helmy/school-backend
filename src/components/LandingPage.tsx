@@ -50,7 +50,8 @@ export function LandingPage({ school, notices }: LandingPageProps) {
   }, [lang]);
 
   const displayName = lang === "ar" ? school.schoolName : school.schoolNameEn;
-  const year = school.academicYear || "2026 - 2027";
+  // العام الدراسي من إعدادات المدرسة بس (فاضي = مش بيظهر)
+  const year = school.academicYear?.trim() || "";
   const Arrow = lang === "ar" ? ArrowLeft : ArrowRight;
 
   const board = useMemo(
@@ -77,7 +78,6 @@ export function LandingPage({ school, notices }: LandingPageProps) {
         lang={lang}
         toggleLang={toggleLang}
         nav={L.nav}
-        est={L.est}
         ArrowIcon={Arrow}
       />
 
@@ -105,6 +105,7 @@ export function LandingPage({ school, notices }: LandingPageProps) {
       <LandingFooter
         school={school}
         displayName={displayName}
+        lang={lang}
         year={year}
         footer={L.footer}
         noticeboardNav={L.nav.noticeboard}

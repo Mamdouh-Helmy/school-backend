@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { ChevronLeft, ChevronRight, Copy, Edit3, Eye, EyeOff, KeyRound, Plus, Search, Trash2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, Edit3, Eye, EyeOff, KeyRound, Plus, Trash2, X } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch } from "@/lib/api";
 import { bare, words } from "@/lib/search";
 import { useConfirm } from "@/components/shared/ConfirmDialog";
 import { Select } from "@/components/shared/Select";
+import { Check, SearchField, TextField } from "@/components/shared/Fields";
 import { ProfileModal } from "./ProfileModal";
 
 interface User {
@@ -29,35 +30,34 @@ const PASSWORD_MAX = 200;
 const EMPTY = { username: "", name: "", role: "teacher", status: "active", permissions: [] as string[] };
 
 const styles = `
-.sx-search{position:relative;display:flex;align-items:center;margin-bottom:.8rem}
-.sx-search>svg{position:absolute;inset-inline-start:1.1rem;color:var(--muted);pointer-events:none}
-.sx-search input{width:100%;min-height:54px;padding-block:.6rem;padding-inline:3rem;font:700 1rem var(--f-body);color:var(--navy);background:#fff;border:2px solid var(--navy);border-radius:999px;box-shadow:4px 4px 0 var(--navy);outline:0}
-.sx-search input:focus{box-shadow:4px 4px 0 var(--accent)}
-.sx-search button{position:absolute;inset-inline-end:.7rem;display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:var(--accent-soft);color:var(--navy);cursor:pointer}
+.sx-search{min-height:54px;margin-bottom:.8rem;padding-inline:1.1rem .7rem;border:2px solid var(--navy);border-radius:999px;box-shadow:4px 4px 0 var(--navy)}
+.sx-search:focus-within{border-color:var(--navy);box-shadow:4px 4px 0 var(--accent)}
+.sx-search .ui-field-input{font:700 1rem var(--f-body);color:var(--navy)}
+.sx-search .ui-field-btn{width:34px;height:34px}
 .sx-filters{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;margin-bottom:1rem}
 .sx-chip{padding:.4rem .95rem;font:800 .8rem var(--f-body);color:var(--navy);background:#fff;border:1.5px solid var(--line);border-radius:999px;cursor:pointer}
 .sx-chip.is-on{background:var(--navy);border-color:var(--navy);color:#fff}
-.sx-bus{margin-inline-start:auto;width:180px}
 .sx-list{display:grid;gap:.55rem;margin:0;padding:0;list-style:none;transition:opacity .15s}
 .sx-list.is-loading{opacity:.55}
 .sx-row{display:grid;grid-template-columns:46px minmax(0,1.6fr) minmax(0,1fr) auto auto;gap:.9rem;align-items:center;padding:.7rem .9rem;background:#fff;border:1px solid var(--line);border-inline-start:6px solid var(--c);border-radius:16px}
 .sx-row:hover{border-color:var(--navy);border-inline-start-color:var(--c)}
 .sx-av{display:grid;place-items:center;width:46px;height:46px;font:800 1.1rem var(--f-display);color:var(--navy);background:var(--c);border-radius:50%}
-.sx-name{padding:0;border:0;background:none;font:800 .98rem var(--f-body);color:var(--navy);text-align:start;cursor:pointer}
+.sx-name{padding:0;border:0;background:none;font:800 .98rem var(--f-body);color:var(--navy);text-align:start;cursor:pointer;overflow-wrap:anywhere}
 .sx-name mark{background:#ffe47e;color:inherit;border-radius:4px}
 .sx-sub{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.2rem;font-size:.76rem;font-weight:700;color:var(--muted)}
 .sx-actions{display:flex;gap:.35rem}
 .sx-actions button{display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:50%;cursor:pointer}
 .sx-pager{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;justify-content:space-between;margin-top:1.1rem;font-size:.82rem;font-weight:700;color:var(--muted)}
-.sx-pages{display:flex;gap:.3rem;align-items:center}
+.sx-pages{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center}
 .sx-pages button{display:grid;place-items:center;min-width:36px;height:36px;font:800 .82rem var(--f-body);color:var(--navy);background:#fff;border:1.5px solid var(--line);border-radius:10px;cursor:pointer}
 .sx-pages button.is-on{background:var(--accent);border-color:var(--navy)}
 .sx-pages button:disabled{opacity:.4;cursor:not-allowed}
 .sx-size{display:flex;gap:.5rem;align-items:center}
+.sx-perms{display:grid;gap:.45rem}
 @media(max-width:720px){
   .sx-row{grid-template-columns:46px minmax(0,1fr) auto}
   .sx-info,.sx-actions{grid-column:1/-1}
-  .sx-bus{width:100%;margin:0}
+  .sx-pager{justify-content:center}
 }
 `;
 
@@ -299,23 +299,15 @@ export function AdminUsersSection({ currentUserId }: { currentUserId?: string })
           </button>
         </div>
 
-        <div className="sx-search">
-          <Search size={20} />
-          <input
-            type="text"
-            autoComplete="off"
-            value={q}
-            onChange={(e) => search(e.target.value)}
-            onKeyDown={(e) => e.key === "Escape" && search("")}
-            placeholder={L("ابحث بالاسم أو اسم المستخدم...", "Search by name or username...")}
-            aria-label={L("بحث عن مستخدم", "Search users")}
-          />
-          {q && (
-            <button type="button" onClick={() => search("")} aria-label={L("مسح البحث", "Clear search")}>
-              <X size={16} />
-            </button>
-          )}
-        </div>
+        <SearchField
+          className="sx-search"
+          autoComplete="off"
+          value={q}
+          onChange={(e) => search(e.target.value)}
+          onKeyDown={(e) => e.key === "Escape" && search("")}
+          placeholder={L("ابحث بالاسم أو اسم المستخدم...", "Search by name or username...")}
+          aria-label={L("بحث عن مستخدم", "Search users")}
+        />
 
         <div className="sx-filters">
           {["", ...ROLES].map((r) => (
@@ -410,8 +402,8 @@ export function AdminUsersSection({ currentUserId }: { currentUserId?: string })
               {!editing && (
                 <div className="form-grid-2">
                   <div className="form-field">
-                    <label className="form-label">{t.admin.users.username}</label>
-                    <input required autoFocus pattern="^[a-zA-Z0-9._-]+$" className="form-input" value={form.username} onChange={(e) => set("username", e.target.value)} />
+                    <label className="form-label" htmlFor="us-username">{t.admin.users.username}</label>
+                    <TextField id="us-username" required autoFocus dir="ltr" pattern="^[a-zA-Z0-9._-]+$" value={form.username} onChange={(e) => set("username", e.target.value)} />
                   </div>
                   <div className="form-field">
                     <label className="form-label">{t.admin.users.role}</label>
@@ -424,8 +416,8 @@ export function AdminUsersSection({ currentUserId }: { currentUserId?: string })
                 </div>
               )}
               <div className="form-field">
-                <label className="form-label">{t.admin.users.fullName}</label>
-                <input required className="form-input" value={form.name} onChange={(e) => set("name", e.target.value)} />
+                <label className="form-label" htmlFor="us-name">{t.admin.users.fullName}</label>
+                <TextField id="us-name" required value={form.name} onChange={(e) => set("name", e.target.value)} />
               </div>
               {editing && (
                 <div className="form-field">
@@ -437,13 +429,12 @@ export function AdminUsersSection({ currentUserId }: { currentUserId?: string })
                 </div>
               )}
               <div className="form-field">
-                <label className="form-label">{t.admin.users.permissions}</label>
-                <div style={{ display: "grid", gap: ".45rem" }}>
+                <span className="form-label">{t.admin.users.permissions}</span>
+                <div className="sx-perms">
                   {PERM_KEYS.map((p) => (
-                    <label key={p} style={{ display: "flex", alignItems: "center", gap: ".5rem", fontSize: ".84rem" }}>
-                      <input type="checkbox" checked={form.permissions.includes(p)} onChange={() => togglePerm(p)} />
-                      <span>{permLabels[p]}</span>
-                    </label>
+                    <Check key={p} checked={form.permissions.includes(p)} onChange={() => togglePerm(p)}>
+                      {permLabels[p]}
+                    </Check>
                   ))}
                 </div>
               </div>
@@ -501,12 +492,12 @@ export function AdminUsersSection({ currentUserId }: { currentUserId?: string })
               {resetErr && <div className="alert-box alert-box--error" role="alert">{resetErr}</div>}
               <div className="form-field">
                 <label className="form-label" htmlFor="reset-pwd">{t.admin.users.newPasswordLabel}</label>
-                <input
+                <TextField
                   id="reset-pwd"
                   type="password"
+                  dir="ltr"
                   autoComplete="new-password"
                   maxLength={PASSWORD_MAX}
-                  className="form-input"
                   placeholder={t.admin.users.newPasswordPlaceholder}
                   value={resetPwd}
                   onChange={(e) => { setResetPwd(e.target.value); setResetErr(null); }}

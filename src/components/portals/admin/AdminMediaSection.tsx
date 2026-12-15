@@ -7,6 +7,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch, uploadSchoolFile } from "@/lib/api";
 import { useConfirm } from "@/components/shared/ConfirmDialog";
 import { Select } from "@/components/shared/Select";
+import { DateField, TextField } from "@/components/shared/Fields";
 import { MediaBulkUploader } from "@/components/shared/MediaBulkUploader";
 import { MediaExplorer, type ExplorerAlbum, type ExplorerMedia } from "@/components/shared/MediaExplorer";
 
@@ -138,17 +139,17 @@ export function AdminMediaSection() {
         <form className="panel-card" onSubmit={saveAlbum}>
           <h2 className="panel-title mc-title">{albId ? (ar ? "تعديل الألبوم" : "Edit album") : t.admin.media.createAlbum}</h2>
           <div className="form-field">
-            <label className="form-label">{t.admin.media.albumTitle}</label>
-            <input required className="form-input" value={alb.title} onChange={(e) => setAlb({ ...alb, title: e.target.value })} />
+            <label className="form-label" htmlFor="alb-title">{t.admin.media.albumTitle}</label>
+            <TextField id="alb-title" required value={alb.title} onChange={(e) => setAlb({ ...alb, title: e.target.value })} />
           </div>
           <div className="form-grid-2">
             <div className="form-field">
-              <label className="form-label">{t.admin.media.section}</label>
-              <input className="form-input" value={alb.section} onChange={(e) => setAlb({ ...alb, section: e.target.value })} />
+              <label className="form-label" htmlFor="alb-section">{t.admin.media.section}</label>
+              <TextField id="alb-section" value={alb.section} onChange={(e) => setAlb({ ...alb, section: e.target.value })} />
             </div>
             <div className="form-field">
-              <label className="form-label">{t.common.date}</label>
-              <input type="date" className="form-input" value={alb.date} onChange={(e) => setAlb({ ...alb, date: e.target.value })} />
+              <label className="form-label" htmlFor="alb-date">{t.common.date}</label>
+              <DateField id="alb-date" value={alb.date} onChange={(e) => setAlb({ ...alb, date: e.target.value })} />
             </div>
           </div>
           <div className="form-actions">
@@ -190,6 +191,7 @@ export function AdminMediaSection() {
             </div>
 
             <div className="mv-edit-file">
+              {/* حقل الملف مخفي: الزرار هو اللي بيفتح نافذة الاختيار */}
               <label className="btn-outline">
                 <Upload size={15} />{ar ? "استبدال الملف" : "Replace file"}
                 <input type="file" disabled={saving} accept="image/*,video/mp4,video/webm,video/quicktime,.pdf,.doc,.docx,.txt"
@@ -207,8 +209,8 @@ export function AdminMediaSection() {
               </Select>
             </div>
             <div className="form-field">
-              <label className="form-label">{t.admin.media.section}</label>
-              <input className="form-input" dir="auto" value={med.section} onChange={(e) => setMed({ ...med, section: e.target.value })} />
+              <label className="form-label" htmlFor="med-section">{t.admin.media.section}</label>
+              <TextField id="med-section" dir="auto" value={med.section} onChange={(e) => setMed({ ...med, section: e.target.value })} />
             </div>
 
             {msg && !msg.ok && <div className="alert-box alert-box--error" role="alert">{msg.text}</div>}

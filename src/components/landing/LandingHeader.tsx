@@ -2,9 +2,10 @@
 
 import { memo, useEffect, useState } from "react";
 import Link from "next/link";
-import { Menu, X as CloseIcon } from "lucide-react";
+import { Mail, MapPin, Menu, Phone, X as CloseIcon } from "lucide-react";
 import type { Lang, LocaleDictionary } from "@/locales/types";
 import type { PublicSchoolInfo } from "@/lib/school";
+import { schoolAddress, schoolPhones, telHref } from "@/lib/schoolContact";
 import { SchoolCrest } from "../SchoolCrest";
 
 interface LandingHeaderProps {
@@ -13,7 +14,6 @@ interface LandingHeaderProps {
   lang: Lang;
   toggleLang: () => void;
   nav: LocaleDictionary["landing"]["nav"];
-  est: string;
   ArrowIcon: typeof Menu;
 }
 
@@ -26,12 +26,21 @@ export const LandingHeader = memo(function LandingHeader({
   lang,
   toggleLang,
   nav,
-  est,
   ArrowIcon,
 }: LandingHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState<NavId | null>(null);
+
+  // العام الدراسي من إعدادات المدرسة بس، من غير قيمة ثابتة
+  const academicYear = school.academicYear?.trim();
+  const yearLabel = lang === "ar" ? "العام الدراسي" : "Academic Year";
+
+  // بيانات التواصل (من إعدادات المدرسة، عربي / إنجليزي حسب اللغة)
+  const address = schoolAddress(school, lang);
+  const phones = schoolPhones(school);
+  const email = school.email?.trim();
+  const hasContact = !!(address || phones.length || email);
 
   // حالة الهيدر (scrolled) + إلغاء الـ active لما ترجع فوق في الهيرو
   useEffect(() => {
@@ -81,7 +90,11 @@ export const LandingHeader = memo(function LandingHeader({
           <SchoolCrest school={school} />
           <span>
             <strong>{displayName}</strong>
-            <small>{est}</small>
+            {academicYear && (
+              <small>
+                {yearLabel} <bdi dir="ltr">{academicYear}</bdi>
+              </small>
+            )}
           </span>
         </Link>
 
@@ -107,6 +120,27 @@ export const LandingHeader = memo(function LandingHeader({
           >
             {nav.signIn} <ArrowIcon size={15} />
           </Link>
+
+          {/* بيانات التواصل جوه قايمة الموبايل */}
+          {hasContact && (
+            <div className="lp-menu-contact">
+              {address && (
+                <span dir="auto">
+                  <MapPin size={15} aria-hidden="true" /> {address}
+                </span>
+              )}
+              {phones.map((p) => (
+                <a key={p} href={telHref(p)} dir="ltr" onClick={close}>
+                  <Phone size={15} aria-hidden="true" /> {p}
+                </a>
+              ))}
+              {email && (
+                <a href={`mailto:${email}`} dir="ltr" onClick={close}>
+                  <Mail size={15} aria-hidden="true" /> {email}
+                </a>
+              )}
+            </div>
+          )}
         </nav>
 
         <div className="lp-nav-right">

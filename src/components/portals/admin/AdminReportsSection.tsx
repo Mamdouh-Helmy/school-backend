@@ -8,6 +8,7 @@ import { apiFetch } from "@/lib/api";
 import type { PublicSchoolInfo } from "@/lib/school";
 import { openReportWindow, renderReport, type Cell } from "@/lib/printReport";
 import { Select } from "@/components/shared/Select";
+import { SearchField } from "@/components/shared/Fields";
 
 interface ClassSummary {
   _id: string; name: string; grade: string; students: number; withResults: number;
@@ -141,7 +142,7 @@ export function AdminReportsSection({ school }: { school: PublicSchoolInfo }) {
             <option value="1">{ar ? "المعتمدة فقط" : "Approved only"}</option>
             <option value="0">{ar ? "الكل (بما فيها غير المعتمدة)" : "All (incl. unapproved)"}</option>
           </Select>
-          <input type="search" className="form-input" style={{ width: 220 }} placeholder={ar ? "بحث بالاسم أو الكود" : "Search name or ID"} value={q} onChange={(e) => setQ(e.target.value)} />
+          <SearchField style={{ width: 220 }} placeholder={ar ? "بحث بالاسم أو الكود" : "Search name or ID"} value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
 
         <div className="kpi-grid">
@@ -208,7 +209,7 @@ export function AdminReportsSection({ school }: { school: PublicSchoolInfo }) {
                       <td>{r.exams ? r.grade : "—"}</td>
                       <td>
                         {r.exams > 0 && (
-                          <button type="button" className="btn-outline btn-icon-sq" onClick={() => setOpen(isOpen ? null : r.student._id)}>
+                          <button type="button" className="btn-outline btn-icon-sq" aria-label={ar ? "تفاصيل" : "Details"} onClick={() => setOpen(isOpen ? null : r.student._id)}>
                             {isOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                           </button>
                         )}

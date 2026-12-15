@@ -159,7 +159,10 @@ export const SchoolSettings = defineModel(
       primaryColor: { type: String, default: "#1d4ed8", trim: true },
       academicYear: { type: String, trim: true },
       phone: { type: String, trim: true },
+      phone2: { type: String, trim: true },
+      email: { type: String, trim: true, lowercase: true },
       address: { type: String, trim: true },
+      addressEn: { type: String, trim: true },
     },
     { timestamps: true }
   )

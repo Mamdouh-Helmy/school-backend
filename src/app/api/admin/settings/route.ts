@@ -3,6 +3,7 @@ import { z } from "zod";
 import { route, body, ok, safeUrl } from "@/lib/route";
 import { SchoolSettings } from "@/models";
 import { audit } from "@/lib/audit";
+import { DEFAULT_SCHOOL } from "@/lib/school";
 
 const schema = z.object({
   schoolName: z.string().min(1).max(200).optional(),
@@ -11,18 +12,17 @@ const schema = z.object({
   primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, "لون غير صالح").optional(),
   academicYear: z.string().max(50).optional(),
   phone: z.string().max(30).optional(),
+  phone2: z.string().max(30).optional(),
+  email: z.union([z.literal(""), z.string().email("إيميل غير صالح").max(120)]).optional(),
   address: z.string().max(300).optional(),
+  addressEn: z.string().max(300).optional(),
 });
 
 export const GET = route(["admin"], async () => {
   const settings = await SchoolSettings.findById("default").lean();
   return ok({
-    settings: settings ?? {
-      _id: "default",
-      schoolName: "مدرسة رسالة",
-      schoolNameEn: "Resala Academy",
-      primaryColor: "#1d4ed8",
-    },
+    // القيم الافتراضية أولاً، وأي حاجة محفوظة فعلاً في الداتابيز تغطي عليها
+    settings: { _id: "default", ...DEFAULT_SCHOOL, ...(settings ?? {}) },
   });
 });
 

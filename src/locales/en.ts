@@ -233,9 +233,9 @@ export const en: LocaleDictionary = {
       ],
     },
     footer: {
-      address: "12 Courtyard Avenue, Education District.",
+      address: "Bales St, Shahr El Assal, El Bitash, Alexandria, Egypt",
       hours: "Reception hours: Sun–Thu, 7:00 AM – 4:00 PM.",
-      contactLine: "+971 4 555 0142 · office@school.edu",
+      contactLine: "+201000355323 · 033089777 · resalaschool2022@gmail.com",
       campusHeading: "Campus",
       portalSignIn: "Portal Sign In",
       copyright: "All rights reserved",
@@ -603,8 +603,14 @@ export const en: LocaleDictionary = {
       logoUrl: "School Logo (URL or Upload)",
       primaryColor: "Brand Primary Color",
       academicYear: "Academic Year",
-      phone: "School Phone",
-      address: "School Address",
+      contactTitle: "Contact details",
+      contactHint:
+        "Shown in the landing page footer and on the sign-in page. Leave a field empty to hide it.",
+      phone: "Main phone (mobile)",
+      phone2: "Extra phone (landline)",
+      email: "Email address",
+      address: "School address (Arabic)",
+      addressEn: "School address (English)",
     },
   },
 };
