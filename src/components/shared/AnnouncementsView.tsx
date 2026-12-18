@@ -6,6 +6,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch } from "@/lib/api";
 import { Select } from "@/components/shared/Select";
 import { AnnouncementCard } from "@/components/shared/MediaCards";
+import { NotebookLoader } from "@/components/shared/NotebookLoader";
 
 export interface AnnouncementItem {
   _id: string;
@@ -74,7 +75,7 @@ export function AnnouncementsView() {
       {error && <div className="alert-box alert-box--error">{error}</div>}
 
       {loading ? (
-        <p style={{ color: "var(--muted)" }}>{t.common.loading}</p>
+        <NotebookLoader variant="card" label={t.common.loading} />
       ) : items.length === 0 ? (
         <div className="empty-state">{t.common.noData}</div>
       ) : (

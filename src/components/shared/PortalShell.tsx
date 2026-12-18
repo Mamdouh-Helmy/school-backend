@@ -16,6 +16,8 @@ import { ConfirmProvider } from "@/components/shared/ConfirmDialog";
 import { ResponsiveTables } from "@/components/shared/ResponsiveTables";
 import { SidebarNav } from "@/components/shared/SidebarNav";
 import { TextField } from "@/components/shared/Fields";
+import { GlobalDashboardLoader, NotebookLoader, NotebookSketchSvg } from "@/components/shared/NotebookLoader";
+import { pulseLoading } from "@/lib/loadingBus";
 
 /* Same limits as the backend zod schema in /api/auth/change-password */
 const PASSWORD_MIN = 8;
@@ -78,7 +80,7 @@ export function PortalShell({ allowedRoles, school, navItems, activeTab, onTabCh
 
   const loadNotifications = useCallback(async () => {
     try {
-      const data = await apiFetch<{ items: NotificationItem[]; unreadCount: number }>("/api/notifications");
+      const data = await apiFetch<{ items: NotificationItem[]; unreadCount: number }>("/api/notifications", { silent: true });
       setNotifications(data.items || []);
       setUnreadCount(data.unreadCount || 0);
     } catch {
@@ -221,6 +223,7 @@ export function PortalShell({ allowedRoles, school, navItems, activeTab, onTabCh
     try {
       await apiFetch("/api/auth/change-password", {
         method: "POST",
+        loadingLabel: ar ? "جاري تحديث كلمة المرور..." : "Updating password...",
         body: JSON.stringify({ currentPassword, newPassword }),
       });
       setPwdSuccess(true);
@@ -253,12 +256,12 @@ export function PortalShell({ allowedRoles, school, navItems, activeTab, onTabCh
         <div className="auth-pass auth-pass--loading" role="status" aria-live="polite">
           <span className="auth-lanyard" aria-hidden="true" />
           <span className="auth-hole" aria-hidden="true" />
-          <span className="auth-dots" aria-hidden="true">
+          <NotebookSketchSvg size={94} />
+          <p className="nb-loader-title">{t.common.loading}</p>
+          <small className="nb-loader-sub">{ar ? "جاري تجهيز بوابة المدرسة..." : "Preparing your school portal..."}</small>
+          <div className="nb-ink-bar" aria-hidden="true">
             <i />
-            <i />
-            <i />
-          </span>
-          <p className="auth-desc">{t.common.loading}</p>
+          </div>
         </div>
       </div>
     );
@@ -297,7 +300,11 @@ export function PortalShell({ allowedRoles, school, navItems, activeTab, onTabCh
         <div className="auth-pass auth-pass--loading" role="status">
           <span className="auth-lanyard" aria-hidden="true" />
           <span className="auth-hole" aria-hidden="true" />
-          <p className="auth-desc">{t.portalShell.wrongRoleRedirect}</p>
+          <NotebookSketchSvg size={86} />
+          <p className="nb-loader-title">{t.portalShell.wrongRoleRedirect}</p>
+          <div className="nb-ink-bar" aria-hidden="true">
+            <i />
+          </div>
         </div>
       </div>
     );
@@ -307,6 +314,7 @@ export function PortalShell({ allowedRoles, school, navItems, activeTab, onTabCh
 
   return (
     <div className="portal-layout nx-shell" dir={dir}>
+      <GlobalDashboardLoader />
       {sidebarOpen && <div className="nx-scrim" onClick={() => setSidebarOpen(false)} />}
 
       {/* ------------------------------- Sidebar ------------------------------- */}
@@ -328,6 +336,10 @@ export function PortalShell({ allowedRoles, school, navItems, activeTab, onTabCh
           items={navItems}
           activeTab={activeTab}
           onSelect={(id) => {
+            if (id !== activeTab) {
+              const targetLabel = navItems.find((item) => item.id === id)?.label;
+              pulseLoading("fetch", targetLabel ? (ar ? `جاري فتح ${targetLabel}...` : `Opening ${targetLabel}...`) : undefined);
+            }
             onTabChange(id);
             setSidebarOpen(false);
             window.scrollTo({ top: 0 });
@@ -531,7 +543,7 @@ export function PortalShell({ allowedRoles, school, navItems, activeTab, onTabCh
               <div className="modal-actions">
                 <button type="button" className="btn-outline" onClick={closePwd}>{t.common.close}</button>
                 <button type="submit" disabled={pwdSaving} className="btn-pill-blue">
-                  {pwdSaving ? t.common.saving : t.common.save}
+                  {pwdSaving ? <NotebookLoader variant="compact" label={t.common.saving} /> : t.common.save}
                 </button>
               </div>
             </form>

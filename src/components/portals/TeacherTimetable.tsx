@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { CalendarDays, Clock, RefreshCw, Users, UserRound } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch } from "@/lib/api";
+import { NotebookLoader, NotebookSkeletonGrid } from "@/components/shared/NotebookLoader";
 
 interface ClassRef { _id: string; name: string; grade: string; year?: string }
 interface Slot {
@@ -320,8 +321,9 @@ export function TeacherTimetable() {
         {error && <div className="alert-box alert-box--error" role="alert">{error}</div>}
 
         {loading && slots.length === 0 ? (
-          <div className="tm-skels" aria-busy="true">
-            {Array.from({ length: 3 }).map((_, i) => <div key={i} className="ov-skel" />)}
+          <div style={{ display: "grid", gap: "1rem" }}>
+            <NotebookLoader variant="inline" label={t.common.loading} />
+            <NotebookSkeletonGrid count={3} compact />
           </div>
         ) : mine.length === 0 ? (
           <div className="empty-state">

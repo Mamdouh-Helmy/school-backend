@@ -9,6 +9,7 @@ import {
 import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch, formatDate } from "@/lib/api";
 import { MediaLightbox, getExt } from "@/components/shared/MediaCards";
+import { NotebookLoader } from "@/components/shared/NotebookLoader";
 
 type Kind = "image" | "video" | "document";
 
@@ -25,6 +26,7 @@ export interface ExplorerMedia {
 interface Props {
   albums: ExplorerAlbum[];
   media: ExplorerMedia[];
+  loading?: boolean;
   version?: unknown;
   onAlbumChange?: (albumId: string) => void;
   onEditAlbum?: (a: ExplorerAlbum) => void;
@@ -42,13 +44,14 @@ function Visual({ m }: { m: ExplorerMedia }) {
 }
 
 export function MediaExplorer({
-  albums, media, version, onAlbumChange, onEditAlbum, onDeleteAlbum, onEditMedia, onDeleteMedia,
+  albums, media, loading: loadingProp = false, version, onAlbumChange, onEditAlbum, onDeleteAlbum, onEditMedia, onDeleteMedia,
 }: Props) {
   const { lang, t } = useLanguage();
   const ar = lang === "ar";
   const [openId, setOpenId] = useState<string | null>(null);
   const [albumMedia, setAlbumMedia] = useState<ExplorerMedia[]>([]);
   const [loading, setLoading] = useState(false);
+  const isLoading = Boolean(loadingProp || loading);
   const [view, setView] = useState<"slide" | "grid">("slide");
   const [at, setAt] = useState(0);
   const [lb, setLb] = useState<number | null>(null);
@@ -171,7 +174,9 @@ export function MediaExplorer({
     </div>
   );
 
-  const empty = source.length === 0 && <div className="empty-state">{loading ? t.common.loading : t.common.noData}</div>;
+  const empty = source.length === 0 && (
+    isLoading ? <NotebookLoader variant="card" label={t.common.loading} /> : <div className="empty-state">{t.common.noData}</div>
+  );
   const lightbox = lb !== null && visual[lb] && (
     <MediaLightbox
       items={visual.map((m) => ({ title: "", url: m.url, kind: m.kind === "video" ? "video" as const : "image" as const }))}

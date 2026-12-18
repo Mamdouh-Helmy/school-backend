@@ -9,6 +9,7 @@ import type { PublicSchoolInfo } from "@/lib/school";
 import { openReportWindow, renderReport, type Cell } from "@/lib/printReport";
 import { Select } from "@/components/shared/Select";
 import { SearchField } from "@/components/shared/Fields";
+import { NotebookLoader } from "@/components/shared/NotebookLoader";
 
 interface ClassSummary {
   _id: string; name: string; grade: string; students: number; withResults: number;
@@ -30,6 +31,7 @@ export function AdminReportsSection({ school }: { school: PublicSchoolInfo }) {
   const { lang, t } = useLanguage();
   const ar = lang === "ar";
   const [data, setData] = useState<Payload | null>(null);
+  const [loading, setLoading] = useState(true);
   const [classId, setClassId] = useState("");
   const [term, setTerm] = useState("");
   const [approvedOnly, setApprovedOnly] = useState("1");
@@ -38,15 +40,22 @@ export function AdminReportsSection({ school }: { school: PublicSchoolInfo }) {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       const qs = new URLSearchParams({ approvedOnly });
       if (classId) qs.set("schoolClass", classId);
       if (term) qs.set("term", term);
-      setData(await apiFetch<Payload>(`/api/admin/reports/results?${qs.toString()}`));
+      setData(
+        await apiFetch<Payload>(`/api/admin/reports/results?${qs.toString()}`, {
+          loadingLabel: ar ? "جاري تحميل التقارير والنتائج..." : "Loading reports & results...",
+        })
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : t.common.errorGeneric);
+    } finally {
+      setLoading(false);
     }
-  }, [classId, term, approvedOnly, t.common.errorGeneric]);
+  }, [classId, term, approvedOnly, t.common.errorGeneric, ar]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -184,6 +193,11 @@ export function AdminReportsSection({ school }: { school: PublicSchoolInfo }) {
 
       <div className="panel-card">
         <h3 className="panel-title" style={{ marginBottom: "0.9rem" }}>{ar ? "نتائج الطلاب" : "Student results"} ({rows.length})</h3>
+        {loading && !data ? (
+          <NotebookLoader variant="card" label={ar ? "جاري تحميل نتائج الطلاب..." : "Loading student results..."} />
+        ) : (
+        <>
+        {loading && <NotebookLoader variant="inline" label={ar ? "جاري تحديث النتائج..." : "Refreshing results..."} />}
         <div className="table-scroll">
           <table className="data-table">
             <thead>
@@ -239,6 +253,8 @@ export function AdminReportsSection({ school }: { school: PublicSchoolInfo }) {
             </tbody>
           </table>
         </div>
+        </>
+        )}
       </div>
     </div>
   );

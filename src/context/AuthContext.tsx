@@ -20,7 +20,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     try {
-      const data = await authApi.me();
+      const data = await authApi.me({ silent: true });
       setUser(data.user);
     } catch {
       setUser(null);

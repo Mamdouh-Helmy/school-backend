@@ -26,6 +26,7 @@ import { apiFetch, formatDateTime } from "@/lib/api";
 import type { PublicSchoolInfo } from "@/lib/school";
 import { actionLabel, actionTone, entityLabel, logTarget, type LogItem } from "@/lib/auditLabels";
 import { openReportWindow, renderReport, type Cell } from "@/lib/printReport";
+import { NotebookLoader, NotebookSkeletonGrid } from "@/components/shared/NotebookLoader";
 
 interface Att {
   present: number;
@@ -212,7 +213,7 @@ export function AdminOverview({
     async (silent = false) => {
       if (!silent) setLoading(true);
       try {
-        setS(await apiFetch<AdminStats>("/api/admin/stats"));
+        setS(await apiFetch<AdminStats>("/api/admin/stats", { silent }));
         setError(null);
       } catch (err) {
         setError(err instanceof Error ? err.message : t.common.errorGeneric);
@@ -434,10 +435,12 @@ export function AdminOverview({
             </button>
           </div>
         ) : (
-          <div className="kpi-grid" aria-busy="true">
-            {Array.from({ length: 9 }).map((_, i) => (
-              <div className="kpi-card ov-skel" key={i} />
-            ))}
+          <div style={{ display: "grid", gap: "1rem" }}>
+            <NotebookLoader
+              variant="inline"
+              label={ar ? "جاري تجهيز ملخص المدرسة..." : "Preparing school overview..."}
+            />
+            <NotebookSkeletonGrid count={6} />
           </div>
         )}
       </>

@@ -5,6 +5,7 @@ import { CheckCircle2, Clock, FileText, Paperclip, Save, X } from "lucide-react"
 import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch, formatDateTime } from "@/lib/api";
 import { NumberField, TextArea } from "@/components/shared/Fields";
+import { NotebookLoader } from "@/components/shared/NotebookLoader";
 
 interface Submission {
   _id: string;
@@ -47,14 +48,18 @@ export function HomeworkSubmissionsPanel({ homeworkId, base, onClose }: { homewo
   const [drafts, setDrafts] = useState<Record<string, { score: string; note: string }>>({});
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
+  const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const detailRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async (): Promise<Row[] | null> => {
+    setLoading(true);
     try {
-      const data = await apiFetch<{ homework: HomeworkInfo; rows: Row[] }>(`${base}/homework/${homeworkId}/submissions`);
+      const data = await apiFetch<{ homework: HomeworkInfo; rows: Row[] }>(`${base}/homework/${homeworkId}/submissions`, {
+        loadingLabel: ar ? "جاري تحميل تسليمات الواجب..." : "Loading submissions...",
+      });
       const list = data.rows || [];
       setHomework(data.homework);
       setRows(list);
@@ -71,8 +76,10 @@ export function HomeworkSubmissionsPanel({ homeworkId, base, onClose }: { homewo
     } catch (err) {
       setError(err instanceof Error ? err.message : t.common.errorGeneric);
       return null;
+    } finally {
+      setLoading(false);
     }
-  }, [base, homeworkId, t.common.errorGeneric]);
+  }, [base, homeworkId, t.common.errorGeneric, ar]);
 
   useEffect(() => {
     load();
@@ -186,7 +193,9 @@ export function HomeworkSubmissionsPanel({ homeworkId, base, onClose }: { homewo
       {error && <div className="alert-box alert-box--error" role="alert">{error}</div>}
       {success && <div className="alert-box alert-box--success" role="status">{success}</div>}
 
-      {rows.length === 0 ? (
+      {loading && rows.length === 0 ? (
+        <NotebookLoader variant="card" label={ar ? "جاري تحميل تسليمات الطلاب..." : "Loading student submissions..."} />
+      ) : rows.length === 0 ? (
         <div className="empty-state">{t.common.noData}</div>
       ) : (
         <div className="rv-body">
@@ -352,8 +361,14 @@ export function HomeworkSubmissionsPanel({ homeworkId, base, onClose }: { homewo
                           disabled={savingId === current.student._id}
                           onClick={() => save(current.student._id, true)}
                         >
-                          <CheckCircle2 size={16} />
-                          <span>{ar ? "احفظ وروح للتالي" : "Save & next"}</span>
+                          {savingId === current.student._id ? (
+                            <NotebookLoader variant="compact" label={t.common.saving} />
+                          ) : (
+                            <>
+                              <CheckCircle2 size={16} />
+                              <span>{ar ? "احفظ وروح للتالي" : "Save & next"}</span>
+                            </>
+                          )}
                         </button>
                         <button
                           type="button"

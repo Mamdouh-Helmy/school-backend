@@ -9,6 +9,7 @@ import {
 import { useLanguage } from "@/context/LanguageContext";
 import type { PublicSchoolInfo } from "@/lib/school";
 import { PortalShell, type PortalNavItem } from "@/components/shared/PortalShell";
+import { pulseLoading } from "@/lib/loadingBus";
 import { AdminOverview } from "./admin/AdminOverview";
 import { AdminStudentsSection } from "./admin/AdminStudentsSection";
 import { AdminUsersSection } from "./admin/AdminUsersSection";
@@ -33,6 +34,10 @@ export function AdminPortal({ school }: { school: PublicSchoolInfo }) {
   const ar = lang === "ar";
 
   function goTo(tab: string) {
+    if (tab !== activeTab) {
+      const label = navItems.find((i) => i.id === tab)?.label;
+      pulseLoading("fetch", label ? (ar ? `جاري فتح ${label}...` : `Opening ${label}...`) : undefined);
+    }
     setActiveTab(tab);
     window.scrollTo({ top: 0 });
   }

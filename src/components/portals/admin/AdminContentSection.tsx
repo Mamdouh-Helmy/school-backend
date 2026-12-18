@@ -8,6 +8,7 @@ import { apiFetch } from "@/lib/api";
 import { FileUploader } from "@/components/shared/FileUploader";
 import { useConfirm } from "@/components/shared/ConfirmDialog";
 import { ColorField, TextField } from "@/components/shared/Fields";
+import { NotebookLoader } from "@/components/shared/NotebookLoader";
 
 export function AdminSettingsSection() {
   const { lang, t } = useLanguage();
@@ -24,11 +25,16 @@ export function AdminSettingsSection() {
   const [address, setAddress] = useState("");
   const [addressEn, setAddressEn] = useState("");
 
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
   useEffect(() => {
-    apiFetch<{ settings: Record<string, string> }>("/api/admin/settings")
+    setLoading(true);
+    apiFetch<{ settings: Record<string, string> }>("/api/admin/settings", {
+      loadingLabel: ar ? "جاري تحميل إعدادات المدرسة..." : "Loading school settings...",
+    })
       .then((res) => {
         const s = res.settings || {};
         setSchoolName(s.schoolName || "");
@@ -42,16 +48,20 @@ export function AdminSettingsSection() {
         setAddress(s.address || "");
         setAddressEn(s.addressEn || "");
       })
-      .catch((err) => setError(err instanceof Error ? err.message : t.common.errorGeneric));
-  }, [t.common.errorGeneric]);
+      .catch((err) => setError(err instanceof Error ? err.message : t.common.errorGeneric))
+      .finally(() => setLoading(false));
+  }, [t.common.errorGeneric, ar]);
 
   async function saveSettings(e: FormEvent) {
     e.preventDefault();
+    if (saving) return;
+    setSaving(true);
     setError(null);
     setSuccess(null);
     try {
       await apiFetch("/api/admin/settings", {
         method: "PATCH",
+        loadingLabel: ar ? "جاري حفظ إعدادات المدرسة..." : "Saving school settings...",
         body: JSON.stringify({
           schoolName,
           schoolNameEn,
@@ -68,6 +78,8 @@ export function AdminSettingsSection() {
       setSuccess(t.common.successSaved);
     } catch (err) {
       setError(err instanceof Error ? err.message : t.common.errorGeneric);
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -97,6 +109,7 @@ export function AdminSettingsSection() {
       <h2 className="panel-title" style={{ marginBottom: "1rem" }}>{t.admin.nav.settings}</h2>
       {error && <div className="alert-box alert-box--error">{error}</div>}
       {success && <div className="alert-box alert-box--success">{success}</div>}
+      {loading && <NotebookLoader variant="inline" label={ar ? "جاري تحميل الإعدادات..." : "Loading settings..."} />}
 
       <form onSubmit={saveSettings}>
         <div className="form-field">
@@ -162,7 +175,9 @@ export function AdminSettingsSection() {
           <TextField id="st-addr-en" dir="ltr" maxLength={300} value={addressEn} onChange={(e) => setAddressEn(e.target.value)} />
         </div>
 
-        <button type="submit" className="btn-pill-blue">{t.common.save}</button>
+        <button type="submit" className="btn-pill-blue" disabled={saving}>
+          {saving ? <NotebookLoader variant="compact" label={t.common.saving} /> : t.common.save}
+        </button>
       </form>
     </div>
   );

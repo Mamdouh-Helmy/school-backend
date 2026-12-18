@@ -8,6 +8,8 @@ import { bare, words } from "@/lib/search";
 import { useConfirm } from "@/components/shared/ConfirmDialog";
 import { Select } from "@/components/shared/Select";
 import { DateField, SearchField, TextField } from "@/components/shared/Fields";
+import { NotebookLoader } from "@/components/shared/NotebookLoader";
+import { pulseLoading } from "@/lib/loadingBus";
 import { ProfileModal } from "./ProfileModal";
 
 export interface AdminClassOption { _id: string; name: string; grade: string; year: string }
@@ -108,6 +110,7 @@ export function AdminStudentsSection() {
   const [copied, setCopied] = useState(false);
   const [qrStudent, setQrStudent] = useState<Student | null>(null);
   const [qrBust, setQrBust] = useState(0);
+  const [qrLoading, setQrLoading] = useState(false);
   const [profileId, setProfileId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -176,6 +179,13 @@ export function AdminStudentsSection() {
   }
 
   function openForm(st: Student | null) {
+    pulseLoading(
+      "fetch",
+      st
+        ? L("جاري فتح بيانات الطالب...", "Opening student editor...")
+        : L("جاري فتح نموذج إضافة طالب...", "Opening add student form..."),
+      320
+    );
     setSuccess(null);
     setEditing(st);
     setForm(
@@ -205,12 +215,14 @@ export function AdminStudentsSection() {
       if (editing) {
         await apiFetch(`/api/admin/students/${editing._id}`, {
           method: "PATCH",
+          loadingLabel: L("جاري حفظ بيانات الطالب...", "Saving student details..."),
           body: JSON.stringify({ fullName, schoolClass, bus: bus || null, guardianName, guardianPhone, status }),
         });
         setSuccess(t.common.successSaved);
       } else {
         const res = await apiFetch<{ credentials: Creds }>("/api/admin/students", {
           method: "POST",
+          loadingLabel: L("جاري إضافة الطالب وتجهيز حسابه...", "Adding student & creating account..."),
           body: JSON.stringify({
             fullName,
             schoolClass,
@@ -234,7 +246,10 @@ export function AdminStudentsSection() {
   async function handleDelete(st: Student) {
     if (!(await confirm({ message: t.common.confirmDelete, subject: `${st.fullName} (${st.studentCode})` }))) return;
     try {
-      await apiFetch(`/api/admin/students/${st._id}`, { method: "DELETE" });
+      await apiFetch(`/api/admin/students/${st._id}`, {
+        method: "DELETE",
+        loadingLabel: L("جاري حذف الطالب...", "Deleting student..."),
+      });
       setSuccess(t.common.successSaved);
       reload();
     } catch (err) {
@@ -244,10 +259,15 @@ export function AdminStudentsSection() {
 
   async function regenerateQr(id: string) {
     try {
-      await apiFetch(`/api/admin/students/${id}/qr`, { method: "POST" });
+      setQrLoading(true);
+      await apiFetch(`/api/admin/students/${id}/qr`, {
+        method: "POST",
+        loadingLabel: L("جاري تحديث رمز الـ QR...", "Regenerating QR code..."),
+      });
       setQrBust((n) => n + 1);
       setSuccess(t.common.successSaved);
     } catch (err) {
+      setQrLoading(false);
       fail(err);
     }
   }
@@ -307,46 +327,53 @@ export function AdminStudentsSection() {
         </div>
 
         {students.length === 0 ? (
-          <div className="empty-state">
-            {loading
-              ? t.common.loading
-              : term
+          loading ? (
+            <NotebookLoader variant="card" label={L("جاري تحميل قائمة الطلاب...", "Loading students...")} />
+          ) : (
+            <div className="empty-state">
+              {term
                 ? L(`مفيش طالب مطابق لـ «${term}». جرّب جزء من الاسم أو اختار «الكل».`, `No match for “${term}”. Try part of the name or choose All.`)
                 : t.common.noData}
-          </div>
+            </div>
+          )
         ) : (
-          <ul className={`sx-list ${loading ? "is-loading" : ""}`} aria-busy={loading}>
-            {students.map((st) => (
-              <li key={st._id} className="sx-row" style={{ "--c": hue(st.schoolClass?.name ?? "") } as React.CSSProperties}>
-                <span className="sx-av" aria-hidden="true">{Array.from(st.fullName)[0]}</span>
-                <div>
-                  <button type="button" className="sx-name" onClick={() => setProfileId(st.user)}>
-                    <Highlight text={st.fullName} term={term} />
-                  </button>
-                  <div className="sx-sub">
-                    <span className="code-chip">{st.studentCode}</span>
-                    {st.guardianPhone && <a href={`tel:${st.guardianPhone}`} dir="ltr">{st.guardianPhone}</a>}
+          <>
+            {loading && (
+              <NotebookLoader variant="inline" label={L("جاري تحديث قائمة الطلاب...", "Updating students list...")} />
+            )}
+            <ul className={`sx-list ${loading ? "is-loading" : ""}`} aria-busy={loading}>
+              {students.map((st) => (
+                <li key={st._id} className="sx-row" style={{ "--c": hue(st.schoolClass?.name ?? "") } as React.CSSProperties}>
+                  <span className="sx-av" aria-hidden="true">{Array.from(st.fullName)[0]}</span>
+                  <div>
+                    <button type="button" className="sx-name" onClick={() => setProfileId(st.user)}>
+                      <Highlight text={st.fullName} term={term} />
+                    </button>
+                    <div className="sx-sub">
+                      <span className="code-chip">{st.studentCode}</span>
+                      {st.guardianPhone && <a href={`tel:${st.guardianPhone}`} dir="ltr">{st.guardianPhone}</a>}
+                    </div>
                   </div>
-                </div>
-                <div className="sx-info">
-                  <strong>{st.schoolClass ? `${st.schoolClass.grade} · ${st.schoolClass.name}` : "—"}</strong>
-                  <div className="sx-sub">{st.bus?.name || t.admin.students.noBus}</div>
-                </div>
-                <span className={`badge ${st.status === "active" ? "badge-green" : "badge-rose"}`}>{t.common[st.status]}</span>
-                <div className="sx-actions">
-                  <button type="button" className="btn-outline" title={t.admin.students.viewQr} aria-label={t.admin.students.viewQr} onClick={() => { setQrStudent(st); setQrBust((n) => n + 1); }}>
-                    <QrCode size={16} />
-                  </button>
-                  <button type="button" className="btn-outline" title={t.common.edit} aria-label={t.common.edit} onClick={() => openForm(st)}>
-                    <Edit3 size={15} />
-                  </button>
-                  <button type="button" className="btn-danger-soft" title={t.common.delete} aria-label={t.common.delete} onClick={() => handleDelete(st)}>
-                    <Trash2 size={15} />
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
+                  <div className="sx-info">
+                    <strong>{st.schoolClass ? `${st.schoolClass.grade} · ${st.schoolClass.name}` : "—"}</strong>
+                    <div className="sx-sub">{st.bus?.name || t.admin.students.noBus}</div>
+                  </div>
+                  <span className={`badge ${st.status === "active" ? "badge-green" : "badge-rose"}`}>{t.common[st.status]}</span>
+                  <div className="sx-actions">
+                    <button type="button" className="btn-outline" title={t.admin.students.viewQr} aria-label={t.admin.students.viewQr} onClick={() => { setQrLoading(true); setQrStudent(st); setQrBust((n) => n + 1); }}>
+                      <QrCode size={16} />
+                    </button>
+                    <button type="button" className="btn-outline" title={t.common.edit} aria-label={t.common.edit} onClick={() => openForm(st)}>
+                      <Edit3 size={15} />
+                    </button>
+                    <button type="button" className="btn-danger-soft" title={t.common.delete} aria-label={t.common.delete} onClick={() => handleDelete(st)}>
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
 
         {total > 0 && (
@@ -426,7 +453,7 @@ export function AdminStudentsSection() {
               <div className="modal-actions">
                 <button type="button" className="btn-outline" onClick={closeForm}>{t.common.cancel}</button>
                 <button type="submit" className="btn-pill-blue" disabled={saving}>
-                  {saving ? t.common.saving : editing ? t.common.save : t.admin.students.addStudent}
+                  {saving ? <NotebookLoader variant="compact" label={t.common.saving} /> : editing ? t.common.save : t.admin.students.addStudent}
                 </button>
               </div>
             </form>
@@ -474,7 +501,19 @@ export function AdminStudentsSection() {
               <div style={{ fontSize: ".86rem", color: "var(--blue)", fontWeight: 700, marginBottom: ".75rem" }}>
                 {qrStudent.studentCode} · {qrStudent.schoolClass?.name}
               </div>
-              <img src={`/api/admin/students/${qrStudent._id}/qr?v=${qrBust}`} alt={qrStudent.studentCode} width={220} height={220} />
+              {qrLoading && (
+                <div style={{ marginBottom: ".65rem" }}>
+                  <NotebookLoader variant="compact" label={L("جاري تجهيز رمز QR...", "Preparing QR code...")} />
+                </div>
+              )}
+              <img
+                src={`/api/admin/students/${qrStudent._id}/qr?v=${qrBust}`}
+                alt={qrStudent.studentCode}
+                width={220}
+                height={220}
+                onLoad={() => setQrLoading(false)}
+                onError={() => setQrLoading(false)}
+              />
             </div>
             <p className="no-print">{t.admin.students.qrHint}</p>
             <div className="modal-actions no-print">

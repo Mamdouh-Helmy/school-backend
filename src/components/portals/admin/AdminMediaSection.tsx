@@ -10,6 +10,7 @@ import { Select } from "@/components/shared/Select";
 import { DateField, TextField } from "@/components/shared/Fields";
 import { MediaBulkUploader } from "@/components/shared/MediaBulkUploader";
 import { MediaExplorer, type ExplorerAlbum, type ExplorerMedia } from "@/components/shared/MediaExplorer";
+import { NotebookLoader } from "@/components/shared/NotebookLoader";
 
 const NO_ALBUM = { title: "", section: "", date: "" };
 const albumOf = (m: ExplorerMedia) => (typeof m.album === "string" ? m.album : m.album?._id ?? "");
@@ -30,6 +31,7 @@ export function AdminMediaSection() {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const fail = useCallback(
@@ -38,6 +40,7 @@ export function AdminMediaSection() {
   );
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       const [a, m] = await Promise.all([
         apiFetch<{ items: ExplorerAlbum[] }>("/api/albums"),
@@ -46,6 +49,7 @@ export function AdminMediaSection() {
       setAlbums(a.items || []);
       setMedia(m.items || []);
     } catch (e) { fail(e); }
+    finally { setLoading(false); }
   }, [fail]);
   useEffect(() => { load(); }, [load]);
 
@@ -164,6 +168,7 @@ export function AdminMediaSection() {
       <MediaExplorer
         albums={albums}
         media={media}
+        loading={loading}
         version={media}
         onAlbumChange={setOpenAlbum}
         onEditAlbum={(a) => {
@@ -217,7 +222,9 @@ export function AdminMediaSection() {
 
             <div className="modal-actions">
               <button type="button" className="btn-outline" disabled={saving} onClick={() => setEditing(null)}>{t.common.cancel}</button>
-              <button type="submit" className="btn-pill-blue" disabled={saving}>{saving ? t.common.saving : t.common.save}</button>
+              <button type="submit" className="btn-pill-blue" disabled={saving}>
+                {saving ? <NotebookLoader variant="compact" label={t.common.saving} /> : t.common.save}
+              </button>
             </div>
           </form>
         </div>

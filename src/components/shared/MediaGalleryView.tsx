@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch } from "@/lib/api";
 import { MediaExplorer, type ExplorerAlbum, type ExplorerMedia } from "@/components/shared/MediaExplorer";
+import { NotebookLoader } from "@/components/shared/NotebookLoader";
 
 export function MediaGalleryView() {
   const { t } = useLanguage();
@@ -23,6 +24,6 @@ export function MediaGalleryView() {
   }, [t.common.errorGeneric]);
 
   if (error) return <div className="alert-box alert-box--error">{error}</div>;
-  if (loading) return <p style={{ color: "var(--muted)" }}>{t.common.loading}</p>;
+  if (loading) return <NotebookLoader variant="card" label={t.common.loading} />;
   return <MediaExplorer albums={albums} media={media} />;
 }

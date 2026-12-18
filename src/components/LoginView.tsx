@@ -21,9 +21,11 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError, portalPathForRole } from "@/lib/api";
 import { collectClientContext } from "@/lib/clientContext";
+import { beginLoading, pulseLoading, updateLoadingLabel } from "@/lib/loadingBus";
 import type { PublicSchoolInfo } from "@/lib/school";
 import { schoolAddress, schoolPhones, telHref } from "@/lib/schoolContact";
 import { SchoolCrest } from "./SchoolCrest";
+import { GlobalDashboardLoader, NotebookLoader, NotebookMiniPencilSvg } from "./shared/NotebookLoader";
 
 /* Same limits as the backend zod schema in /api/auth/login */
 const USERNAME_MAX = 100;
@@ -117,14 +119,24 @@ export function LoginView({ school }: { school: PublicSchoolInfo }) {
     }
 
     setSubmitting(true);
+    const stopLoader = beginLoading(
+      "action",
+      lang === "ar" ? "جاري تحديد الموقع للأمان..." : "Verifying device location..."
+    );
     try {
       // لازم يتنفذ جوه الـ submit مباشرة عشان Safari على الآيفون يعرض طلب إذن الموقع
       setLocating(true);
       await attachClientContext();
       setLocating(false);
 
+      updateLoadingLabel(lang === "ar" ? "جاري تسجيل الدخول..." : "Signing you in...");
       const signedIn = await login(username, password);
       setPassword("");
+      pulseLoading(
+        "fetch",
+        lang === "ar" ? "تم الدخول! جاري فتح البوابة..." : "Signed in! Opening portal...",
+        1200
+      );
       router.push(portalPathForRole(signedIn.role));
     } catch (err) {
       if (err instanceof ApiError) {
@@ -140,6 +152,7 @@ export function LoginView({ school }: { school: PublicSchoolInfo }) {
         setError(lang === "ar" ? "تعذر الاتصال بالسيرفر" : "Could not connect to server");
       }
     } finally {
+      stopLoader();
       setLocating(false);
       setSubmitting(false);
     }
@@ -153,6 +166,7 @@ export function LoginView({ school }: { school: PublicSchoolInfo }) {
 
   return (
     <main className="lp lp-login" dir={dir}>
+      <GlobalDashboardLoader />
       {/* top bar */}
       <header className="lp-wrap lp-lg-top">
         <Link href="/" className="lp-brand">
@@ -266,7 +280,13 @@ export function LoginView({ school }: { school: PublicSchoolInfo }) {
             </div>
 
             {authLoading ? (
-              <div className="lp-lg-loading">{t.login.submitting}</div>
+              <div className="lp-lg-loading">
+                <NotebookLoader
+                  variant="card"
+                  label={lang === "ar" ? "جاري التحقق من الجلسة..." : "Checking your session..."}
+                  sublabel={lang === "ar" ? "لحظات وتظهر بطاقة الدخول" : "Preparing your hall pass"}
+                />
+              </div>
             ) : user ? (
               <div className="lp-lg-done">
                 <span className="lp-approved">✓ {t.login.successTitle}</span>
@@ -280,10 +300,23 @@ export function LoginView({ school }: { school: PublicSchoolInfo }) {
                 <p className="lp-lg-done-body">{t.login.successBody}</p>
 
                 <div className="lp-lg-actions">
-                  <Link href={portalPathForRole(user.role)} className="lp-btn lp-btn-lg lp-btn-block">
+                  <Link
+                    href={portalPathForRole(user.role)}
+                    className="lp-btn lp-btn-lg lp-btn-block"
+                    onClick={() =>
+                      pulseLoading("fetch", lang === "ar" ? "جاري فتح البوابة..." : "Opening portal...", 1100)
+                    }
+                  >
                     {portalT.login.goToPortal} <Arrow size={18} />
                   </Link>
-                  <button type="button" onClick={() => void logout()} className="lp-lg-ghost">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const stop = beginLoading("action", lang === "ar" ? "جاري تسجيل الخروج..." : "Signing out...");
+                      void logout().finally(stop);
+                    }}
+                    className="lp-lg-ghost"
+                  >
                     {t.login.logout}
                   </button>
                 </div>
@@ -361,7 +394,8 @@ export function LoginView({ school }: { school: PublicSchoolInfo }) {
                 </div>
 
                 <button type="submit" disabled={submitting} className="lp-btn lp-btn-lg lp-btn-block">
-                  {submitLabel} <Arrow size={18} />
+                  <span>{submitLabel}</span>
+                  {submitting ? <NotebookMiniPencilSvg size={24} /> : <Arrow size={18} />}
                 </button>
 
                 <p className="lp-lg-helper">{t.login.helperNote}</p>

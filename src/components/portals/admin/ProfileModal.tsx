@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Clock, Phone, X } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch } from "@/lib/api";
+import { NotebookLoader } from "@/components/shared/NotebookLoader";
 
 /* ------------------------------------------------------------------ */
 /* Types (نفس شكل رد الـ API)                                          */
@@ -119,16 +120,19 @@ function WeekPane({ days }: { days: { day: string; slots: Slot[] }[] }) {
 /* ------------------------------------------------------------------ */
 
 export function ProfileModal({ userId, onClose }: { userId: string; onClose: () => void }) {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
+  const ar = lang === "ar";
   const [data, setData] = useState<Profile | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState(0);
 
   useEffect(() => {
-    apiFetch<Profile>(`/api/admin/users/${userId}/profile`)
+    apiFetch<Profile>(`/api/admin/users/${userId}/profile`, {
+      loadingLabel: ar ? "جاري عرض بيانات الملف..." : "Loading profile...",
+    })
       .then(setData)
       .catch((e) => setError(e instanceof Error ? e.message : t.common.errorGeneric));
-  }, [userId, t.common.errorGeneric]);
+  }, [userId, t.common.errorGeneric, ar]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -230,11 +234,11 @@ export function ProfileModal({ userId, onClose }: { userId: string; onClose: () 
         <div className="pf-body">
           {error && <div className="alert-box alert-box--error">{error}</div>}
           {!data && !error && (
-            <>
-              <div className="pf-skel" />
-              <div className="pf-skel" />
-              <div className="pf-skel" />
-            </>
+            <NotebookLoader
+              variant="card"
+              label={ar ? "جاري عرض البيانات..." : "Loading profile..."}
+              sublabel={ar ? "بنجهّز ملف الطالب والجدول والنتائج" : "Gathering student profile & records"}
+            />
           )}
           {active?.content}
         </div>

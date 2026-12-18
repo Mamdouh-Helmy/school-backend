@@ -6,6 +6,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch, formatDate } from "@/lib/api";
 import { Select } from "@/components/shared/Select";
 import { HomeworkSubmissionsPanel } from "@/components/shared/HomeworkSubmissionsPanel";
+import { NotebookLoader } from "@/components/shared/NotebookLoader";
 
 interface ClassOption { _id: string; name: string; grade: string }
 
@@ -34,6 +35,7 @@ export function AdminHomeworkSection() {
   const [page, setPage] = useState(1);
   const [items, setItems] = useState<HomeworkItem[]>([]);
   const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
   const [openHw, setOpenHw] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -45,16 +47,21 @@ export function AdminHomeworkSection() {
 
   const load = useCallback(async () => {
     setError(null);
+    setLoading(true);
     try {
       const qs = new URLSearchParams({ page: String(page), limit: String(LIMIT) });
       if (filterClass) qs.set("schoolClass", filterClass);
-      const data = await apiFetch<{ items: HomeworkItem[]; total: number }>(`/api/admin/homework?${qs.toString()}`);
+      const data = await apiFetch<{ items: HomeworkItem[]; total: number }>(`/api/admin/homework?${qs.toString()}`, {
+        loadingLabel: ar ? "جاري تحميل الواجبات..." : "Loading homework...",
+      });
       setItems(data.items || []);
       setTotal(data.total || 0);
     } catch (err) {
       setError(err instanceof Error ? err.message : t.common.errorGeneric);
+    } finally {
+      setLoading(false);
     }
-  }, [page, filterClass, t.common.errorGeneric]);
+  }, [page, filterClass, t.common.errorGeneric, ar]);
 
   useEffect(() => {
     load();
@@ -88,10 +95,14 @@ export function AdminHomeworkSection() {
 
         {error && <div className="alert-box alert-box--error" role="alert">{error}</div>}
 
-        {items.length === 0 ? (
+        {loading && items.length === 0 ? (
+          <NotebookLoader variant="card" label={ar ? "جاري تحميل الواجبات..." : "Loading homework..."} />
+        ) : items.length === 0 ? (
           <div className="empty-state">{t.common.noData}</div>
         ) : (
-          <div className="table-scroll">
+          <>
+            {loading && <NotebookLoader variant="inline" label={ar ? "جاري تحديث الواجبات..." : "Updating homework..."} />}
+            <div className="table-scroll">
             <table className="data-table">
               <thead>
                 <tr>
@@ -147,6 +158,7 @@ export function AdminHomeworkSection() {
               </tbody>
             </table>
           </div>
+          </>
         )}
 
         {pages > 1 && (

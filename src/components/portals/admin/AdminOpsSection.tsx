@@ -19,6 +19,7 @@ import {
 
 import { Select } from "@/components/shared/Select";
 import { DateField, DateTimeField, SearchField, TextField } from "@/components/shared/Fields";
+import { NotebookLoader } from "@/components/shared/NotebookLoader";
 
 function Pager({ page, total, limit, onPage }: { page: number; total: number; limit: number; onPage: (p: number) => void }) {
   const { t } = useLanguage();
@@ -51,10 +52,12 @@ export function AdminBusesSection() {
   const [plate, setPlate] = useState("");
   const [supervisor, setSupervisor] = useState("");
   const [active, setActive] = useState(true);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       const [bRes, uRes, sRes] = await Promise.all([
         apiFetch<{ items: typeof buses }>("/api/admin/buses"),
@@ -66,6 +69,8 @@ export function AdminBusesSection() {
       setScanLogs(sRes.items || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : t.common.errorGeneric);
+    } finally {
+      setLoading(false);
     }
   }, [t.common.errorGeneric]);
 
@@ -193,6 +198,9 @@ export function AdminBusesSection() {
 
         <div className="panel-card">
           <h2 className="panel-title" style={{ marginBottom: "1rem" }}>{t.admin.nav.buses}</h2>
+          {loading && buses.length === 0 ? (
+            <NotebookLoader variant="card" label={t.common.loading} />
+          ) : (
           <div className="table-scroll">
             <table className="data-table">
               <thead>
@@ -242,6 +250,7 @@ export function AdminBusesSection() {
               </tbody>
             </table>
           </div>
+          )}
         </div>
       </div>
 
@@ -330,10 +339,12 @@ export function AdminAttendanceSection() {
   const [overrideStudent, setOverrideStudent] = useState("");
   const [overrideTrip, setOverrideTrip] = useState<"morning_pickup" | "afternoon_dropoff">("morning_pickup");
   const [overrideStatus, setOverrideStatus] = useState<"present" | "absent" | "no_ride">("present");
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       const qs = new URLSearchParams({ page: String(page), limit: String(ATT_LIMIT) });
       if (date) qs.set("date", date);
@@ -345,6 +356,8 @@ export function AdminAttendanceSection() {
       setSummary(res.summary || { present: 0, absent: 0, no_ride: 0 });
     } catch (err) {
       setError(err instanceof Error ? err.message : t.common.errorGeneric);
+    } finally {
+      setLoading(false);
     }
   }, [date, statusFilter, tripFilter, page, t.common.errorGeneric]);
 
@@ -472,9 +485,11 @@ export function AdminAttendanceSection() {
               </tr>
             </thead>
             <tbody>
-              {items.length === 0 && (
+              {loading && items.length === 0 ? (
+                <tr><td colSpan={7}><NotebookLoader variant="inline" label={t.common.loading} /></td></tr>
+              ) : items.length === 0 ? (
                 <tr><td colSpan={7} style={{ textAlign: "center", color: "var(--muted)" }}>{t.common.noData}</td></tr>
-              )}
+              ) : null}
               {items.map((a) => (
                 <tr key={a._id}>
                   <td>{a.date}</td>
@@ -541,15 +556,19 @@ export function AdminExamsSection({ school }: { school?: PublicSchoolInfo }) {
   const [exams, setExams] = useState<ExamItem[]>([]);
   const [releaseInputs, setReleaseInputs] = useState<Record<string, string>>({});
   const [inspected, setInspected] = useState<{ title: string; rows: ExamResultRow[] } | null>(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       const res = await apiFetch<{ items: ExamItem[] }>("/api/controller/exams");
       setExams(res.items || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : t.common.errorGeneric);
+    } finally {
+      setLoading(false);
     }
   }, [t.common.errorGeneric]);
 
@@ -684,6 +703,9 @@ export function AdminExamsSection({ school }: { school?: PublicSchoolInfo }) {
           <button type="button" className="btn-outline" onClick={load}><RefreshCw size={15} /> {t.common.refresh}</button>
         </div>
 
+        {loading && exams.length === 0 ? (
+          <NotebookLoader variant="card" label={t.common.loading} />
+        ) : (
         <div className="table-scroll">
           <table className="data-table">
             <thead>
@@ -746,6 +768,7 @@ export function AdminExamsSection({ school }: { school?: PublicSchoolInfo }) {
             </tbody>
           </table>
         </div>
+        )}
       </div>
 
       {inspected && (
@@ -790,11 +813,17 @@ export function AdminNotesSection() {
   const { lang, t } = useLanguage();
   const [notes, setNotes] = useState<{ _id: string; type: string; content: string; visibleToParent: boolean; createdAt: string; student?: { fullName: string; studentCode: string }; teacher?: { name: string } }[]>([]);
   const [typeFilter, setTypeFilter] = useState("");
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
-    const qs = typeFilter ? `?limit=100&type=${typeFilter}` : "?limit=100";
-    const res = await apiFetch<{ items: typeof notes }>(`/api/admin/notes${qs}`);
-    setNotes(res.items || []);
+    setLoading(true);
+    try {
+      const qs = typeFilter ? `?limit=100&type=${typeFilter}` : "?limit=100";
+      const res = await apiFetch<{ items: typeof notes }>(`/api/admin/notes${qs}`);
+      setNotes(res.items || []);
+    } finally {
+      setLoading(false);
+    }
   }, [typeFilter]);
 
   useEffect(() => {
@@ -825,6 +854,11 @@ export function AdminNotesSection() {
             </tr>
           </thead>
           <tbody>
+            {loading && notes.length === 0 ? (
+              <tr><td colSpan={5}><NotebookLoader variant="inline" label={t.common.loading} /></td></tr>
+            ) : notes.length === 0 ? (
+              <tr><td colSpan={5} style={{ textAlign: "center", color: "var(--muted)" }}>{t.common.noData}</td></tr>
+            ) : null}
             {notes.map((n) => (
               <tr key={n._id}>
                 <td>{n.student ? `${n.student.fullName} (${n.student.studentCode})` : "—"}</td>
@@ -948,6 +982,7 @@ export function AdminDevicesSection() {
   const [status, setStatus] = useState("");
   const [q, setQ] = useState("");
   const [qDebounced, setQDebounced] = useState("");
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -957,6 +992,7 @@ export function AdminDevicesSection() {
   }, [q]);
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       const qs = new URLSearchParams({ page: String(page), limit: String(DEV_LIMIT) });
       if (status) qs.set("status", status);
@@ -967,6 +1003,8 @@ export function AdminDevicesSection() {
       setSummary(res.summary || { active: 0, revoked: 0, total: 0 });
     } catch (err) {
       setError(err instanceof Error ? err.message : t.common.errorGeneric);
+    } finally {
+      setLoading(false);
     }
   }, [page, status, qDebounced, t.common.errorGeneric]);
 
@@ -1039,9 +1077,11 @@ export function AdminDevicesSection() {
               </tr>
             </thead>
             <tbody>
-              {devices.length === 0 && (
+              {loading && devices.length === 0 ? (
+                <tr><td colSpan={7}><NotebookLoader variant="inline" label={t.common.loading} /></td></tr>
+              ) : devices.length === 0 ? (
                 <tr><td colSpan={7} style={{ textAlign: "center", color: "var(--muted)" }}>{t.common.noData}</td></tr>
-              )}
+              ) : null}
               {devices.map((d) => {
                 const info = parseUserAgent(d.userAgent);
                 // الموديل المخزّن (Client Hints على أندرويد / تخمين من الشاشة على آيفون) أدق من الـ User-Agent
@@ -1170,6 +1210,7 @@ export function AdminLogsSection() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -1178,6 +1219,7 @@ export function AdminLogsSection() {
   }, [actorQ]);
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       const qs = new URLSearchParams({ page: String(page), limit: String(LOG_LIMIT) });
       if (tab === "logins") qs.set("action", "login");
@@ -1195,6 +1237,8 @@ export function AdminLogsSection() {
       setEntities(res.entities || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : t.common.errorGeneric);
+    } finally {
+      setLoading(false);
     }
   }, [page, tab, actionFilter, entityFilter, actorDebounced, from, to, t.common.errorGeneric]);
 
@@ -1271,9 +1315,11 @@ export function AdminLogsSection() {
             </tr>
           </thead>
           <tbody>
-            {logs.length === 0 && (
+            {loading && logs.length === 0 ? (
+              <tr><td colSpan={7}><NotebookLoader variant="inline" label={t.common.loading} /></td></tr>
+            ) : logs.length === 0 ? (
               <tr><td colSpan={7} style={{ textAlign: "center", color: "var(--muted)" }}>{t.common.noData}</td></tr>
-            )}
+            ) : null}
             {logs.map((l) => {
               const changes = logChanges(l, lang);
               const target = logTarget(l);

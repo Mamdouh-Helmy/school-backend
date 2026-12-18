@@ -1,5 +1,6 @@
 import type { Role } from "./roles";
 import type { Lang } from "@/locales/types";
+import { beginLoading, classifyMethod } from "./loadingBus";
 
 export interface ApiErrorPayload {
   error?: string;
@@ -39,30 +40,44 @@ export interface UploadedFileResult {
   originalName: string;
 }
 
-export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const headers = new Headers(init?.headers);
-  if (init?.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
+export interface ApiRequestInit extends RequestInit {
+  silent?: boolean;
+  loadingLabel?: string;
+}
+
+export async function apiFetch<T>(path: string, init?: ApiRequestInit): Promise<T> {
+  const { silent, loadingLabel, ...fetchInit } = init ?? {};
+  const headers = new Headers(fetchInit.headers);
+  if (fetchInit.body && !(fetchInit.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
 
-  const res = await fetch(path, {
-    ...init,
-    headers,
-    credentials: "include",
-  });
+  const stopLoading = silent
+    ? undefined
+    : beginLoading(classifyMethod(fetchInit.method), loadingLabel);
 
-  const data = (await res.json().catch(() => ({}))) as T & ApiErrorPayload;
+  try {
+    const res = await fetch(path, {
+      ...fetchInit,
+      headers,
+      credentials: "include",
+    });
 
-  if (!res.ok) {
-    throw new ApiError(
-      res.status,
-      data?.error || `Request failed with status ${res.status}`,
-      data?.code,
-      data?.issues
-    );
+    const data = (await res.json().catch(() => ({}))) as T & ApiErrorPayload;
+
+    if (!res.ok) {
+      throw new ApiError(
+        res.status,
+        data?.error || `Request failed with status ${res.status}`,
+        data?.code,
+        data?.issues
+      );
+    }
+
+    return data;
+  } finally {
+    stopLoading?.();
   }
-
-  return data;
 }
 
 export function portalPathForRole(role: Role): string {
@@ -157,10 +172,11 @@ export async function uploadSchoolFile(
 }
 
 export const authApi = {
-  me: () => apiFetch<{ user: AuthSessionUser }>("/api/auth/me"),
-  login: (username: string, password: string) =>
+  me: (init?: { silent?: boolean }) => apiFetch<{ user: AuthSessionUser }>("/api/auth/me", init),
+  login: (username: string, password: string, init?: { loadingLabel?: string }) =>
     apiFetch<{ user: AuthSessionUser }>("/api/auth/login", {
       method: "POST",
+      loadingLabel: init?.loadingLabel,
       body: JSON.stringify({ username, password }),
     }),
   logout: () => apiFetch<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),

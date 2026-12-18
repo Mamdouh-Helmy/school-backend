@@ -8,6 +8,8 @@ import { bare, words } from "@/lib/search";
 import { useConfirm } from "@/components/shared/ConfirmDialog";
 import { Select } from "@/components/shared/Select";
 import { Check, SearchField, TextField } from "@/components/shared/Fields";
+import { NotebookLoader } from "@/components/shared/NotebookLoader";
+import { pulseLoading } from "@/lib/loadingBus";
 import { ProfileModal } from "./ProfileModal";
 
 interface User {
@@ -181,6 +183,13 @@ export function AdminUsersSection({ currentUserId }: { currentUserId?: string })
   }, [resetTarget]);
 
   function openForm(u: User | null) {
+    pulseLoading(
+      "fetch",
+      u
+        ? L("جاري فتح بيانات المستخدم...", "Opening user editor...")
+        : L("جاري فتح نموذج إضافة مستخدم...", "Opening add user form..."),
+      320
+    );
     setSuccess(null);
     setEditing(u);
     setForm(u ? { username: u.username, name: u.name, role: u.role, status: u.status, permissions: u.permissions || [] } : EMPTY);
@@ -214,11 +223,16 @@ export function AdminUsersSection({ currentUserId }: { currentUserId?: string })
     const { username, name, role, status, permissions } = form;
     try {
       if (editing) {
-        await apiFetch(`/api/admin/users/${editing._id}`, { method: "PATCH", body: JSON.stringify({ name, status, permissions }) });
+        await apiFetch(`/api/admin/users/${editing._id}`, {
+          method: "PATCH",
+          loadingLabel: L("جاري حفظ بيانات المستخدم...", "Saving user details..."),
+          body: JSON.stringify({ name, status, permissions }),
+        });
         setSuccess(t.common.successSaved);
       } else {
         const res = await apiFetch<{ credentials: Creds }>("/api/admin/users", {
           method: "POST",
+          loadingLabel: L("جاري إنشاء حساب المستخدم...", "Creating user account..."),
           body: JSON.stringify({ username: username.trim(), name, role, permissions }),
         });
         setCreds(res.credentials);
@@ -249,6 +263,7 @@ export function AdminUsersSection({ currentUserId }: { currentUserId?: string })
     try {
       const res = await apiFetch<{ credentials: Creds }>(`/api/admin/users/${resetTarget._id}/reset-password`, {
         method: "POST",
+        loadingLabel: L("جاري تحديث كلمة المرور...", "Updating password..."),
         body: JSON.stringify(resetPwd ? { password: resetPwd } : {}),
       });
       closeReset();
@@ -265,7 +280,10 @@ export function AdminUsersSection({ currentUserId }: { currentUserId?: string })
     setError(null);
     setSuccess(null);
     try {
-      await apiFetch(`/api/admin/users/${u._id}`, { method: "DELETE" });
+      await apiFetch(`/api/admin/users/${u._id}`, {
+        method: "DELETE",
+        loadingLabel: L("جاري حذف المستخدم...", "Deleting user..."),
+      });
       setSuccess(t.common.successSaved);
       reload();
     } catch (err) {
@@ -327,43 +345,50 @@ export function AdminUsersSection({ currentUserId }: { currentUserId?: string })
         </div>
 
         {users.length === 0 ? (
-          <div className="empty-state">
-            {loading
-              ? t.common.loading
-              : term
+          loading ? (
+            <NotebookLoader variant="card" label={L("جاري تحميل المستخدمين...", "Loading users...")} />
+          ) : (
+            <div className="empty-state">
+              {term
                 ? L(`مفيش مستخدم مطابق لـ «${term}». جرّب جزء من الاسم أو اختار «الكل».`, `No match for “${term}”. Try part of the name or choose All.`)
                 : t.common.noData}
-          </div>
+            </div>
+          )
         ) : (
-          <ul className={`sx-list ${loading ? "is-loading" : ""}`} aria-busy={loading}>
-            {users.map((u) => (
-              <li key={u._id} className="sx-row" style={{ "--c": ROLE_HUES[u.role] } as React.CSSProperties}>
-                <span className="sx-av" aria-hidden="true">{Array.from(u.name)[0]}</span>
-                <div>
-                  <button type="button" className="sx-name" onClick={() => setProfileId(u._id)}>
-                    <Highlight text={u.name} term={term} />
-                  </button>
-                  <div className="sx-sub"><span className="code-chip">@{u.username}</span></div>
-                </div>
-                <div className="sx-info"><span className="badge badge-blue">{t.common.roleLabels[u.role] ?? u.role}</span></div>
-                <span className={`badge ${u.status === "active" ? "badge-green" : "badge-rose"}`}>{t.common[u.status]}</span>
-                <div className="sx-actions">
-                  <button type="button" className="btn-outline" title={t.common.edit} aria-label={t.common.edit} onClick={() => openForm(u)}>
-                    <Edit3 size={15} />
-                  </button>
-                  <button type="button" className="btn-outline" title={L("بيانات الدخول", "Login details")} aria-label={L("بيانات الدخول", "Login details")} onClick={() => openReset(u)}>
-                    <KeyRound size={15} />
-                  </button>
-                  {/* الطلاب بيتمسحوا من قسم الطلاب، ومينفعش الأدمن يمسح نفسه */}
-                  {u.role !== "student" && u._id !== currentUserId && (
-                    <button type="button" className="btn-danger-soft" title={t.common.delete} aria-label={t.common.delete} onClick={() => handleDelete(u)}>
-                      <Trash2 size={15} />
+          <>
+            {loading && (
+              <NotebookLoader variant="inline" label={L("جاري تحديث قائمة المستخدمين...", "Updating users list...")} />
+            )}
+            <ul className={`sx-list ${loading ? "is-loading" : ""}`} aria-busy={loading}>
+              {users.map((u) => (
+                <li key={u._id} className="sx-row" style={{ "--c": ROLE_HUES[u.role] } as React.CSSProperties}>
+                  <span className="sx-av" aria-hidden="true">{Array.from(u.name)[0]}</span>
+                  <div>
+                    <button type="button" className="sx-name" onClick={() => setProfileId(u._id)}>
+                      <Highlight text={u.name} term={term} />
                     </button>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
+                    <div className="sx-sub"><span className="code-chip">@{u.username}</span></div>
+                  </div>
+                  <div className="sx-info"><span className="badge badge-blue">{t.common.roleLabels[u.role] ?? u.role}</span></div>
+                  <span className={`badge ${u.status === "active" ? "badge-green" : "badge-rose"}`}>{t.common[u.status]}</span>
+                  <div className="sx-actions">
+                    <button type="button" className="btn-outline" title={t.common.edit} aria-label={t.common.edit} onClick={() => openForm(u)}>
+                      <Edit3 size={15} />
+                    </button>
+                    <button type="button" className="btn-outline" title={L("بيانات الدخول", "Login details")} aria-label={L("بيانات الدخول", "Login details")} onClick={() => openReset(u)}>
+                      <KeyRound size={15} />
+                    </button>
+                    {/* الطلاب بيتمسحوا من قسم الطلاب، ومينفعش الأدمن يمسح نفسه */}
+                    {u.role !== "student" && u._id !== currentUserId && (
+                      <button type="button" className="btn-danger-soft" title={t.common.delete} aria-label={t.common.delete} onClick={() => handleDelete(u)}>
+                        <Trash2 size={15} />
+                      </button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
 
         {total > 0 && (
@@ -441,7 +466,7 @@ export function AdminUsersSection({ currentUserId }: { currentUserId?: string })
               <div className="modal-actions">
                 <button type="button" className="btn-outline" onClick={closeForm}>{t.common.cancel}</button>
                 <button type="submit" className="btn-pill-blue" disabled={saving}>
-                  {saving ? t.common.saving : editing ? t.common.save : t.admin.users.addUser}
+                  {saving ? <NotebookLoader variant="compact" label={t.common.saving} /> : editing ? t.common.save : t.admin.users.addUser}
                 </button>
               </div>
             </form>
@@ -508,8 +533,14 @@ export function AdminUsersSection({ currentUserId }: { currentUserId?: string })
               <div className="modal-actions">
                 <button type="button" className="btn-outline" onClick={closeReset}>{t.common.close}</button>
                 <button type="submit" className="btn-pill-blue" disabled={resetting || !!pwdError}>
-                  <KeyRound size={16} />
-                  <span>{resetting ? t.common.saving : resetPwd ? L("تعيين كلمة المرور", "Set password") : L("توليد كلمة مرور جديدة", "Generate new password")}</span>
+                  {resetting ? (
+                    <NotebookLoader variant="compact" label={t.common.saving} />
+                  ) : (
+                    <>
+                      <KeyRound size={16} />
+                      <span>{resetPwd ? L("تعيين كلمة المرور", "Set password") : L("توليد كلمة مرور جديدة", "Generate new password")}</span>
+                    </>
+                  )}
                 </button>
               </div>
             </form>

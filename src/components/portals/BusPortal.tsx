@@ -23,6 +23,7 @@ import { apiFetch, formatDateTime } from "@/lib/api";
 import type { PublicSchoolInfo } from "@/lib/school";
 import { PortalShell, type PortalNavItem } from "@/components/shared/PortalShell";
 import { SearchField, TextField } from "@/components/shared/Fields";
+import { NotebookLoader, NotebookSkeletonGrid } from "@/components/shared/NotebookLoader";
 
 type TripType = "morning_pickup" | "afternoon_dropoff";
 type RosterStatus = "present" | "absent" | "no_ride";
@@ -580,7 +581,7 @@ export function BusPortal({ school }: { school: PublicSchoolInfo }) {
                     <i className="bx-wheel" aria-hidden="true" />
                   </div>
                   {rosterLoading ? (
-                    <div className="bx-skel" style={{ height: 180 }} aria-busy="true" />
+                    <NotebookLoader variant="card" label={t.common.loading} />
                   ) : total === 0 ? (
                     <div className="empty-state">{t.common.noData}</div>
                   ) : (
@@ -657,7 +658,9 @@ export function BusPortal({ school }: { school: PublicSchoolInfo }) {
               {/* التذاكر */}
               <div id="bx-list" className="bx-list">
                 {rosterLoading ? (
-                  Array.from({ length: 6 }).map((_, i) => <div key={i} className="bx-skel" />)
+                  <div style={{ gridColumn: "1 / -1" }}>
+                    <NotebookSkeletonGrid count={6} compact />
+                  </div>
                 ) : filteredRoster.length === 0 ? (
                   <div className="empty-state" style={{ gridColumn: "1 / -1" }}>{t.common.noData}</div>
                 ) : (

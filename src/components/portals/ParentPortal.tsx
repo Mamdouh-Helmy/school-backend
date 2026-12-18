@@ -15,6 +15,7 @@ import { Select } from "@/components/shared/Select";
 import { DateField } from "@/components/shared/Fields";
 import { ParentOverview } from "@/components/portals/ParentOverview";
 import { HomeworkCard } from "@/components/portals/HomeworkCard";
+import { NotebookLoader, NotebookSkeletonGrid } from "@/components/shared/NotebookLoader";
 
 interface StudentProfile {
   _id: string; studentCode: string; fullName: string;
@@ -182,8 +183,9 @@ export function ParentPortal({ school }: { school: PublicSchoolInfo }) {
   const uniqueTerms = Array.from(new Set(results.map((r) => r.term)));
   const noData = <p className="empty-state">{t.common.noData}</p>;
   const skeleton = (
-    <div className="pp-skel-grid" aria-busy="true">
-      {Array.from({ length: 6 }).map((_, i) => <div key={i} className="pp-skel" />)}
+    <div style={{ display: "grid", gap: "1rem" }}>
+      <NotebookLoader variant="inline" label={t.common.loading} />
+      <NotebookSkeletonGrid count={6} />
     </div>
   );
 

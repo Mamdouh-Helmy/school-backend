@@ -1,10 +1,11 @@
 "use client";
 
 import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
-import { Loader2, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { uploadSchoolFile, type UploadedFileResult } from "@/lib/api";
 import { AttachmentPreview, type NoticeAttachment } from "@/components/shared/MediaCards";
+import { NotebookMiniPencilSvg } from "@/components/shared/NotebookLoader";
 
 interface FileUploaderProps {
   kind?: "image" | "video" | "document";
@@ -72,7 +73,7 @@ export function FileUploader({ kind, accept, multiple = false, onUploaded, value
         onDrop={handleDrop}
       >
         <span className="fu-ico" aria-hidden="true">
-          {uploading ? <Loader2 size={20} className="fu-spin" /> : <Upload size={20} />}
+          {uploading ? <NotebookMiniPencilSvg size={24} /> : <Upload size={20} />}
         </span>
         <span className="fu-text">
           <strong>{uploading ? t.common.uploading : t.common.chooseFile}</strong>
