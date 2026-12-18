@@ -484,30 +484,31 @@ export function TeacherPortal({ school }: { school: PublicSchoolInfo }) {
               </section>
             )}
 
-            {/* --------------------------- Class strip --------------------------- */}
+            {/* --------------------------- Class select --------------------------- */}
             {showClassArea && (
               <section aria-label={t.teacher.myClasses}>
                 {uniqueClasses.length === 0 ? (
                   <div className="empty-state">{t.common.noData}</div>
                 ) : (
-                  <div className="nx-classes">
-                    {uniqueClasses.map((cls) => {
-                      const active = selectedClassId === cls._id;
-                      const subs = assignments.filter((a) => a.schoolClass._id === cls._id).map((a) => a.subject.name);
-                      return (
-                        <button
-                          key={cls._id}
-                          type="button"
-                          className={`nx-class ${active ? "is-active" : ""}`}
-                          aria-pressed={active}
-                          onClick={() => selectClass(cls._id)}
-                        >
-                          <small>{cls.grade}</small>
-                          <b>{cls.name}</b>
-                          <span>{subs.join(" · ")}</span>
-                        </button>
-                      );
-                    })}
+                  <div className="nx-class-bar">
+                    <label className="form-label" style={{ margin: 0 }}>{t.teacher.myClasses}</label>
+                    <div className="nx-class-select">
+                      <Select
+                        className="form-select"
+                        aria-label={t.teacher.myClasses}
+                        value={selectedClassId}
+                        onChange={(e) => selectClass(e.target.value)}
+                      >
+                        {uniqueClasses.map((cls) => {
+                          const subs = assignments.filter((a) => a.schoolClass._id === cls._id).map((a) => a.subject.name);
+                          return (
+                            <option key={cls._id} value={cls._id}>
+                              {cls.grade} · {cls.name}{subs.length ? ` (${subs.join(" · ")})` : ""}
+                            </option>
+                          );
+                        })}
+                      </Select>
+                    </div>
                   </div>
                 )}
               </section>

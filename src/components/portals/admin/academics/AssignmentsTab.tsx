@@ -26,12 +26,7 @@ const styles = `
 .as-step > b{display:grid;place-items:center;width:24px;height:24px;font-size:.78rem;color:var(--navy);background:var(--accent);border-radius:50%}
 .as-count{padding:0 .55rem;font-size:.76rem;color:var(--navy);background:var(--accent-soft);border-radius:999px}
 
-.as-classes{display:flex;flex-wrap:wrap;gap:.45rem}
-.as-class{display:inline-flex;align-items:center;gap:.5rem;padding:.45rem .5rem .45rem .95rem;padding-inline:.95rem .5rem;font:800 .84rem var(--f-body);color:var(--navy);background:#fff;border:1.5px solid var(--line);border-radius:999px;cursor:pointer;transition:background .2s,border-color .2s}
-.as-class:hover{border-color:#cfc6ac}
-.as-class:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-.as-class.is-on{background:var(--navy);border-color:var(--navy);color:#fff}
-.as-class b{min-width:24px;padding:0 .4rem;font-size:.74rem;text-align:center;color:var(--navy);background:var(--accent);border-radius:999px}
+.as-class-select{max-width:380px}
 
 .as-add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:.6rem;align-items:center;padding:.8rem;background:var(--paper-soft);border:1.5px dashed var(--line-strong);border-radius:16px}
 .as-add .btn-pill-blue{white-space:nowrap}
@@ -165,23 +160,23 @@ export function AssignmentsTab({
           <p className="as-step">
             <b>1</b> {L("اختار الفصل", "Pick a class")}
           </p>
-          <div className="as-classes" role="tablist">
-            {classes.map((c) => (
-              <button
-                key={c._id}
-                type="button"
-                role="tab"
-                aria-selected={c._id === selected}
-                className={`as-class ${c._id === selected ? "is-on" : ""}`}
-                onClick={() => {
-                  setClassId(c._id);
-                  setNewSubject("");
-                }}
-              >
-                {classLabel(c)}
-                <b>{byClass.get(c._id)?.length ?? 0}</b>
-              </button>
-            ))}
+          <div className="as-class-select">
+            <Select
+              className="form-select"
+              aria-label={L("اختار الفصل", "Pick a class")}
+              value={selected}
+              disabled={busy}
+              onChange={(e) => {
+                setClassId(e.target.value);
+                setNewSubject("");
+              }}
+            >
+              {classes.map((c) => (
+                <option key={c._id} value={c._id}>
+                  {classLabel(c)} ({byClass.get(c._id)?.length ?? 0})
+                </option>
+              ))}
+            </Select>
           </div>
 
           {/* 2) إضافة مادة للفصل */}

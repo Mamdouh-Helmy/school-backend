@@ -38,10 +38,9 @@ const styles = `
 .sx-search:focus-within{border-color:var(--navy);box-shadow:4px 4px 0 var(--accent)}
 .sx-search .ui-field-input{font:700 1rem var(--f-body);color:var(--navy)}
 .sx-search .ui-field-btn{width:34px;height:34px}
-.sx-filters{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;margin-bottom:1rem}
-.sx-chip{padding:.4rem .95rem;font:800 .8rem var(--f-body);color:var(--navy);background:#fff;border:1.5px solid var(--line);border-radius:999px;cursor:pointer}
-.sx-chip.is-on{background:var(--navy);border-color:var(--navy);color:#fff}
-.sx-bus{margin-inline-start:auto;width:180px}
+.sx-filters{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-bottom:1rem}
+.sx-class-select{width:min(240px,100%)}
+.sx-bus{width:min(210px,100%)}
 .sx-list{display:grid;gap:.55rem;margin:0;padding:0;list-style:none;transition:opacity .15s}
 .sx-list.is-loading{opacity:.55}
 .sx-row{display:grid;grid-template-columns:46px minmax(0,1.6fr) minmax(0,1fr) auto auto;gap:.9rem;align-items:center;padding:.7rem .9rem;background:#fff;border:1px solid var(--line);border-inline-start:6px solid var(--c);border-radius:16px}
@@ -63,7 +62,7 @@ const styles = `
 @media(max-width:720px){
   .sx-row{grid-template-columns:46px minmax(0,1fr) auto}
   .sx-info,.sx-actions{grid-column:1/-1}
-  .sx-bus{width:100%;margin:0}
+  .sx-class-select,.sx-bus{width:100%;margin:0}
   .sx-pager{justify-content:center}
 }
 `;
@@ -304,22 +303,34 @@ export function AdminStudentsSection() {
         />
 
         <div className="sx-filters">
-          {[{ _id: "", name: t.common.all }, ...classes].map((c) => (
-            <button
-              key={c._id}
-              type="button"
-              className={`sx-chip ${filterClass === c._id ? "is-on" : ""}`}
-              aria-pressed={filterClass === c._id}
-              onClick={() => {
-                setFilterClass(c._id);
+          <div className="sx-class-select">
+            <Select
+              className="form-select"
+              aria-label={t.admin.students.classLabel}
+              value={filterClass}
+              onChange={(e) => {
+                setFilterClass(e.target.value);
                 setPage(1);
               }}
             >
-              {c.name}
-            </button>
-          ))}
+              <option value="">{L("كل الفصول", "All classes")}</option>
+              {classes.map((c) => (
+                <option key={c._id} value={c._id}>
+                  {c.grade ? `${c.grade} · ${c.name}` : c.name}
+                </option>
+              ))}
+            </Select>
+          </div>
           <div className="sx-bus">
-            <Select className="form-select" value={filterBus} onChange={(e) => { setFilterBus(e.target.value); setPage(1); }}>
+            <Select
+              className="form-select"
+              aria-label={t.admin.students.busLabel}
+              value={filterBus}
+              onChange={(e) => {
+                setFilterBus(e.target.value);
+                setPage(1);
+              }}
+            >
               <option value="">{L("كل الباصات", "All buses")}</option>
               {buses.map((b) => <option key={b._id} value={b._id}>{b.name}</option>)}
             </Select>

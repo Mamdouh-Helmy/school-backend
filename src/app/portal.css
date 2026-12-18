@@ -782,15 +782,8 @@ html[lang="ar"] .ui-select-content { font-family: var(--font-plexar), var(--font
 .nx-stat.is-hot { background: #ffe47e; }
 .nx-stat.is-hot span { color: var(--navy); }
 
-.nx-classes { display: flex; gap: .7rem; padding: .35rem .25rem .7rem; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; }
-.nx-class { flex: none; scroll-snap-align: start; display: grid; gap: .1rem; min-width: 150px; max-width: 240px; padding: .8rem 1.1rem; text-align: start; font-family: inherit; color: var(--navy); background: #fff; border: 1.5px solid var(--line); border-radius: 20px; cursor: pointer; transition: translate .2s, box-shadow .2s, background .2s; }
-.nx-class small { font-size: .74rem; font-weight: 800; color: var(--muted); }
-.nx-class b { font: 700 1.3rem / 1.3 var(--f-display); }
-.nx-class span { font-size: .74rem; font-weight: 600; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nx-class:hover { translate: 0 -3px; }
-.nx-class.is-active { background: var(--accent); border-color: var(--navy); box-shadow: 4px 4px 0 var(--navy); }
-.nx-class.is-active small, .nx-class.is-active span { color: var(--navy); }
-.nx-class:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+.nx-class-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .85rem 1rem; background: #fffdf6; border: 1px solid var(--line); border-radius: 16px; }
+.nx-class-select { width: min(360px, 100%); }
 
 .nx-sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem; margin-bottom: 1rem; }
 .nx-sec-head .panel-title { margin: 0; }

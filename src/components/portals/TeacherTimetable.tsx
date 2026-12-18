@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { CalendarDays, Clock, RefreshCw, Users, UserRound } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch } from "@/lib/api";
+import { Select } from "@/components/shared/Select";
 import { NotebookLoader, NotebookSkeletonGrid } from "@/components/shared/NotebookLoader";
 
 interface ClassRef { _id: string; name: string; grade: string; year?: string }
@@ -64,13 +65,7 @@ const styles = `
 
 /* ---------- Controls ---------- */
 .tm-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.8rem;margin-bottom:1rem}
-.tm-chips{display:flex;flex-wrap:wrap;gap:.45rem}
-.tm-chip{display:inline-flex;align-items:center;gap:.5rem;padding-block:.42rem;padding-inline:.95rem .5rem;font:800 .82rem var(--f-body);color:var(--navy);background:#fff;border:1.5px solid var(--line);border-radius:999px;cursor:pointer;transition:background .2s,border-color .2s}
-.tm-chip:hover{border-color:#cfc6ac}
-.tm-chip:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-.tm-chip i{width:11px;height:11px;border:1.5px solid var(--navy);border-radius:50%}
-.tm-chip b{min-width:24px;padding:0 .4rem;font-size:.74rem;text-align:center;color:var(--navy);background:var(--accent);border-radius:999px}
-.tm-chip.is-on{color:#fff;background:var(--navy);border-color:var(--navy)}
+.tm-class-select{width:min(280px,100%)}
 .tm-seg button:disabled{opacity:.45;cursor:not-allowed}
 .tm-note{margin:0 0 .9rem;font-size:.78rem;font-weight:700;color:var(--muted)}
 
@@ -332,23 +327,20 @@ export function TeacherTimetable() {
         ) : (
           <>
             <div className="tm-controls">
-              <div className="tm-chips" role="tablist" aria-label={L("الفصول", "Classes")}>
-                <button type="button" role="tab" aria-selected={!activeClass} className={`tm-chip ${!activeClass ? "is-on" : ""}`} onClick={() => setClassId("")}>
-                  {L("كل الفصول", "All classes")} <b>{mine.length}</b>
-                </button>
-                {classes.map((x, i) => (
-                  <button
-                    key={x.c._id}
-                    type="button"
-                    role="tab"
-                    aria-selected={activeClass === x.c._id}
-                    className={`tm-chip ${activeClass === x.c._id ? "is-on" : ""}`}
-                    onClick={() => setClassId(x.c._id)}
-                  >
-                    <i style={{ background: hueAt(i) }} aria-hidden="true" />
-                    {classLabel(x.c)} <b>{x.n}</b>
-                  </button>
-                ))}
+              <div className="tm-class-select">
+                <Select
+                  className="form-select"
+                  aria-label={L("الفصول", "Classes")}
+                  value={activeClass}
+                  onChange={(e) => setClassId(e.target.value)}
+                >
+                  <option value="">{L("كل الفصول", "All classes")} ({mine.length})</option>
+                  {classes.map((x) => (
+                    <option key={x.c._id} value={x.c._id}>
+                      {classLabel(x.c)} ({x.n})
+                    </option>
+                  ))}
+                </Select>
               </div>
 
               <div className="nx-seg tm-seg" role="group" aria-label={L("نوع العرض", "View")}>
