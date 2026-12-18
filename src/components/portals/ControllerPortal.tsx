@@ -19,6 +19,7 @@ import { openReportWindow, renderReport, type Cell } from "@/lib/printReport";
 import { PortalShell, type PortalNavItem } from "@/components/shared/PortalShell";
 import { AnnouncementsView } from "@/components/shared/AnnouncementsView";
 import { Select } from "@/components/shared/Select";
+import { DateField, NumberField, SearchField, TextField } from "@/components/shared/Fields";
 
 interface ClassOption {
   _id: string;
@@ -82,7 +83,7 @@ export function ControllerPortal({ school }: { school: PublicSchoolInfo }) {
   const [examClass, setExamClass] = useState("");
   const [examTerm, setExamTerm] = useState("Term 1");
   const [examDate, setExamDate] = useState("");
-  const [examMaxScore, setExamMaxScore] = useState(100);
+  const [examMaxScore, setExamMaxScore] = useState("100");
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   // Selected exam results
@@ -193,11 +194,16 @@ export function ControllerPortal({ school }: { school: PublicSchoolInfo }) {
     e.preventDefault();
     setError(null);
     setSuccess(null);
+    const maxScore = Number(examMaxScore);
+    if (!Number.isFinite(maxScore) || maxScore < 1) {
+      setError(ar ? "الدرجة النهائية لازم تكون رقم أكبر من صفر" : "Max score must be a positive number");
+      return;
+    }
     try {
       if (editingExam) {
         await apiFetch(`/api/controller/exams/${editingExam._id}`, {
           method: "PATCH",
-          body: JSON.stringify({ title: examTitle, date: examDate, maxScore: Number(examMaxScore) }),
+          body: JSON.stringify({ title: examTitle, date: examDate, maxScore }),
         });
         setEditingExam(null);
       } else {
@@ -209,7 +215,7 @@ export function ControllerPortal({ school }: { school: PublicSchoolInfo }) {
             schoolClass: examClass,
             term: examTerm,
             date: examDate,
-            maxScore: Number(examMaxScore),
+            maxScore,
           }),
         });
       }
@@ -492,7 +498,7 @@ export function ControllerPortal({ school }: { school: PublicSchoolInfo }) {
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 210px), 1fr))", gap: "0 0.9rem" }}>
                     <div className="form-field" style={{ gridColumn: "1 / -1" }}>
                       <label className="form-label" htmlFor="ex-title">{t.controller.examTitle}</label>
-                      <input id="ex-title" type="text" required className="form-input" value={examTitle} onChange={(e) => setExamTitle(e.target.value)} />
+                      <TextField id="ex-title" required value={examTitle} onChange={(e) => setExamTitle(e.target.value)} />
                     </div>
 
                     {!editingExam && (
@@ -515,18 +521,18 @@ export function ControllerPortal({ school }: { school: PublicSchoolInfo }) {
                         </div>
                         <div className="form-field">
                           <label className="form-label" htmlFor="ex-term">{t.controller.term}</label>
-                          <input id="ex-term" type="text" required className="form-input" value={examTerm} onChange={(e) => setExamTerm(e.target.value)} />
+                          <TextField id="ex-term" required value={examTerm} onChange={(e) => setExamTerm(e.target.value)} />
                         </div>
                       </>
                     )}
 
                     <div className="form-field">
                       <label className="form-label" htmlFor="ex-date">{t.controller.examDate}</label>
-                      <input id="ex-date" type="date" required className="form-input" value={examDate} onChange={(e) => setExamDate(e.target.value)} />
+                      <DateField id="ex-date" required value={examDate} onChange={(e) => setExamDate(e.target.value)} />
                     </div>
                     <div className="form-field">
                       <label className="form-label" htmlFor="ex-max">{t.controller.maxScore}</label>
-                      <input id="ex-max" type="number" inputMode="numeric" required min={1} className="form-input" value={examMaxScore} onChange={(e) => setExamMaxScore(Number(e.target.value))} />
+                      <NumberField id="ex-max" required min={1} style={{ maxWidth: "none" }} value={examMaxScore} onChange={(e) => setExamMaxScore(e.target.value)} />
                     </div>
                   </div>
 
@@ -555,11 +561,10 @@ export function ControllerPortal({ school }: { school: PublicSchoolInfo }) {
                         <option key={c._id} value={c._id}>{c.name}</option>
                       ))}
                     </Select>
-                    <input
-                      type="text"
-                      className="form-input"
+                    <TextField
                       placeholder={t.controller.term}
                       aria-label={t.controller.term}
+                      clearable
                       value={filterTerm}
                       onChange={(e) => setFilterTerm(e.target.value)}
                     />
@@ -612,7 +617,7 @@ export function ControllerPortal({ school }: { school: PublicSchoolInfo }) {
                                         setEditingExam(ex);
                                         setExamTitle(ex.title);
                                         setExamDate(ex.date.slice(0, 10));
-                                        setExamMaxScore(ex.maxScore);
+                                        setExamMaxScore(String(ex.maxScore));
                                         window.scrollTo({ top: 0, behavior: "smooth" });
                                       }}
                                     >
@@ -663,11 +668,8 @@ export function ControllerPortal({ school }: { school: PublicSchoolInfo }) {
                     </div>
 
                     <div className="filters-row">
-                      <input
-                        type="search"
-                        className="form-input"
+                      <SearchField
                         placeholder={t.controller.searchByStudentOrId}
-                        aria-label={t.controller.searchByStudentOrId}
                         value={scoreQuery}
                         onChange={(e) => setScoreQuery(e.target.value)}
                       />
@@ -711,15 +713,12 @@ export function ControllerPortal({ school }: { school: PublicSchoolInfo }) {
                               <td><span className="code-chip">{row.student.studentCode}</span></td>
                               <td><strong>{row.student.fullName}</strong></td>
                               <td>
-                                <input
-                                  type="number"
-                                  inputMode="decimal"
+                                <NumberField
                                   min={0}
                                   max={selectedExam.maxScore}
-                                  step="0.5"
+                                  step={0.5}
                                   disabled={selectedExam.status === "approved"}
-                                  className="form-input"
-                                  style={{ width: 110 }}
+                                  style={{ width: 150 }}
                                   aria-label={`${t.parent.score}: ${row.student.fullName}`}
                                   value={draftScores[row.student._id] ?? ""}
                                   onChange={(e) => setDraftScores((prev) => ({ ...prev, [row.student._id]: e.target.value }))}
@@ -768,21 +767,16 @@ export function ControllerPortal({ school }: { school: PublicSchoolInfo }) {
                     <option key={c._id} value={c._id}>{c.grade} · {c.name}</option>
                   ))}
                 </Select>
-                <input
-                  type="text"
-                  className="form-input"
+                <TextField
                   style={{ width: 160 }}
                   placeholder={t.controller.term}
                   aria-label={t.controller.term}
                   value={summaryTerm}
                   onChange={(e) => setSummaryTerm(e.target.value)}
                 />
-                <input
-                  type="search"
-                  className="form-input"
-                  style={{ width: 220 }}
+                <SearchField
+                  style={{ width: 240 }}
                   placeholder={t.controller.searchByStudentOrId}
-                  aria-label={t.controller.searchByStudentOrId}
                   value={summaryQuery}
                   onChange={(e) => setSummaryQuery(e.target.value)}
                 />

@@ -12,7 +12,6 @@ import {
   QrCode,
   RefreshCw,
   School,
-  Search,
   Sunrise,
   Sunset,
   UserX,
@@ -23,6 +22,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch, formatDateTime } from "@/lib/api";
 import type { PublicSchoolInfo } from "@/lib/school";
 import { PortalShell, type PortalNavItem } from "@/components/shared/PortalShell";
+import { SearchField, TextField } from "@/components/shared/Fields";
 
 type TripType = "morning_pickup" | "afternoon_dropoff";
 type RosterStatus = "present" | "absent" | "no_ride";
@@ -551,10 +551,8 @@ export function BusPortal({ school }: { school: PublicSchoolInfo }) {
                   <form onSubmit={handleManualSubmit}>
                     <label className="form-label" htmlFor="bx-manual">{t.bus.manualTokenLabel}</label>
                     <div className="bx-manual">
-                      <input
+                      <TextField
                         id="bx-manual"
-                        type="text"
-                        className="form-input"
                         dir="ltr"
                         autoComplete="off"
                         placeholder={t.bus.manualTokenPlaceholder}
@@ -627,17 +625,12 @@ export function BusPortal({ school }: { school: PublicSchoolInfo }) {
                     </button>
                   </div>
 
-                  <div className="bx-search">
-                    <Search size={15} aria-hidden="true" />
-                    <input
-                      type="search"
-                      className="form-input"
-                      placeholder={ar ? "بحث بالاسم أو الكود" : "Search name or ID"}
-                      aria-label={ar ? "بحث بالاسم أو الكود" : "Search name or ID"}
-                      value={query}
-                      onChange={(e) => setQuery(e.target.value)}
-                    />
-                  </div>
+                  <SearchField
+                    className="bx-search"
+                    placeholder={ar ? "بحث بالاسم أو الكود" : "Search name or ID"}
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                  />
 
                   <div className="bx-chips" role="group" aria-label={t.common.status}>
                     {chips.map((c) => (
@@ -703,9 +696,7 @@ export function BusPortal({ school }: { school: PublicSchoolInfo }) {
 
                           {!row.status && (
                             <div className="bx-tk-actions">
-                              <input
-                                type="text"
-                                className="form-input"
+                              <TextField
                                 maxLength={300}
                                 placeholder={t.bus.optionalNote}
                                 aria-label={`${t.bus.optionalNote}: ${row.student.fullName}`}

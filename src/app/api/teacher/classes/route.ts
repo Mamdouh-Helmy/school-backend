@@ -1,3 +1,4 @@
+//api//teacher/classes/[classId]/students
 import { route, ok } from "@/lib/route";
 import { TeacherAssignment } from "@/models";
 

@@ -5,7 +5,7 @@
 import { useEffect, useState, useCallback, type ReactNode, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, KeyRound, LogOut, Menu, ShieldAlert, X, CheckCheck, Home, Eye, EyeOff } from "lucide-react";
+import { Bell, KeyRound, LogOut, Menu, ShieldAlert, X, CheckCheck, Home } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch, ApiError, formatDateTime, portalPathForRole, type AuthSessionUser } from "@/lib/api";
 import type { PublicSchoolInfo } from "@/lib/school";
@@ -15,6 +15,7 @@ import { LanguageToggle } from "@/components/LanguageToggle";
 import { ConfirmProvider } from "@/components/shared/ConfirmDialog";
 import { ResponsiveTables } from "@/components/shared/ResponsiveTables";
 import { SidebarNav } from "@/components/shared/SidebarNav";
+import { TextField } from "@/components/shared/Fields";
 
 /* Same limits as the backend zod schema in /api/auth/change-password */
 const PASSWORD_MIN = 8;
@@ -69,7 +70,6 @@ export function PortalShell({ allowedRoles, school, navItems, activeTab, onTabCh
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPwd, setShowPwd] = useState(false);
   const [pwdTouched, setPwdTouched] = useState({ current: false, next: false, confirm: false });
   const [pwdServerErr, setPwdServerErr] = useState<string | null>(null);
   const [pwdError, setPwdError] = useState<string | null>(null);
@@ -138,7 +138,6 @@ export function PortalShell({ allowedRoles, school, navItems, activeTab, onTabCh
     setCurrentPassword("");
     setNewPassword("");
     setConfirmPassword("");
-    setShowPwd(false);
     setPwdTouched({ current: false, next: false, confirm: false });
     setPwdServerErr(null);
     setPwdError(null);
@@ -228,7 +227,6 @@ export function PortalShell({ allowedRoles, school, navItems, activeTab, onTabCh
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-      setShowPwd(false);
       setPwdTouched({ current: false, next: false, confirm: false });
     } catch (err) {
       if (err instanceof ApiError && err.code === "WRONG_PASSWORD") {
@@ -306,20 +304,6 @@ export function PortalShell({ allowedRoles, school, navItems, activeTab, onTabCh
   }
 
   const activeNavLabel = navItems.find((item) => item.id === activeTab)?.label ?? "";
-
-  const eyeBtnStyle = {
-    position: "absolute",
-    insetInlineEnd: 6,
-    top: "50%",
-    transform: "translateY(-50%)",
-    border: "none",
-    background: "transparent",
-    cursor: "pointer",
-    color: "var(--muted)",
-    display: "grid",
-    placeItems: "center",
-    padding: 8,
-  } as const;
 
   return (
     <div className="portal-layout nx-shell" dir={dir}>
@@ -491,44 +475,33 @@ export function PortalShell({ allowedRoles, school, navItems, activeTab, onTabCh
 
               <div className="form-field">
                 <label className="form-label" htmlFor="cp-current">{t.portalShell.currentPassword}</label>
-                <div style={{ position: "relative" }}>
-                  <input
-                    id="cp-current"
-                    type={showPwd ? "text" : "password"}
-                    autoFocus
-                    autoComplete="current-password"
-                    maxLength={PASSWORD_MAX}
-                    className="form-input"
-                    style={{ paddingInlineEnd: 42 }}
-                    value={currentPassword}
-                    onChange={(e) => {
-                      setCurrentPassword(e.target.value);
-                      setPwdServerErr(null);
-                    }}
-                    onBlur={() => setPwdTouched((s) => ({ ...s, current: true }))}
-                    aria-invalid={!!curErr}
-                    aria-describedby={curErr ? "cp-current-err" : undefined}
-                  />
-                  <button
-                    type="button"
-                    style={eyeBtnStyle}
-                    onClick={() => setShowPwd((s) => !s)}
-                    aria-label={showPwd ? (ar ? "إخفاء كلمات المرور" : "Hide passwords") : (ar ? "إظهار كلمات المرور" : "Show passwords")}
-                  >
-                    {showPwd ? <EyeOff size={17} /> : <Eye size={17} />}
-                  </button>
-                </div>
+                <TextField
+                  id="cp-current"
+                  type="password"
+                  dir="ltr"
+                  autoFocus
+                  autoComplete="current-password"
+                  maxLength={PASSWORD_MAX}
+                  value={currentPassword}
+                  onChange={(e) => {
+                    setCurrentPassword(e.target.value);
+                    setPwdServerErr(null);
+                  }}
+                  onBlur={() => setPwdTouched((s) => ({ ...s, current: true }))}
+                  aria-invalid={!!curErr}
+                  aria-describedby={curErr ? "cp-current-err" : undefined}
+                />
                 {curErr && <small id="cp-current-err" style={{ color: "#dc2626" }} role="alert">{curErr}</small>}
               </div>
 
               <div className="form-field">
                 <label className="form-label" htmlFor="cp-new">{t.portalShell.newPassword}</label>
-                <input
+                <TextField
                   id="cp-new"
-                  type={showPwd ? "text" : "password"}
+                  type="password"
+                  dir="ltr"
                   autoComplete="new-password"
                   maxLength={PASSWORD_MAX}
-                  className="form-input"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   onBlur={() => setPwdTouched((s) => ({ ...s, next: true }))}
@@ -540,12 +513,12 @@ export function PortalShell({ allowedRoles, school, navItems, activeTab, onTabCh
 
               <div className="form-field">
                 <label className="form-label" htmlFor="cp-confirm">{t.portalShell.confirmPassword}</label>
-                <input
+                <TextField
                   id="cp-confirm"
-                  type={showPwd ? "text" : "password"}
+                  type="password"
+                  dir="ltr"
                   autoComplete="new-password"
                   maxLength={PASSWORD_MAX}
-                  className="form-input"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   onBlur={() => setPwdTouched((s) => ({ ...s, confirm: true }))}

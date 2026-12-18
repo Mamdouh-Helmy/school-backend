@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState, useCallback, type ReactNode } from "react";
 import {
-  Award, BookOpen, Bus, CalendarDays, Clock, FileText, GraduationCap,
-  Image as ImageIcon, LayoutDashboard, Megaphone, NotebookPen, Paperclip, RefreshCw,
+  Award, BookOpen, Bus, CalendarDays, FileText, GraduationCap,
+  Image as ImageIcon, LayoutDashboard, Megaphone, NotebookPen, RefreshCw,
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch, formatDate, formatDateTime } from "@/lib/api";
@@ -12,8 +12,8 @@ import { PortalShell, type PortalNavItem } from "@/components/shared/PortalShell
 import { AnnouncementsView } from "@/components/shared/AnnouncementsView";
 import { MediaGalleryView } from "@/components/shared/MediaGalleryView";
 import { Select } from "@/components/shared/Select";
+import { DateField } from "@/components/shared/Fields";
 import { ParentOverview } from "@/components/portals/ParentOverview";
-import { HomeworkSubmitBox } from "@/components/portals/HomeworkSubmitBox";
 import { HomeworkCard } from "@/components/portals/HomeworkCard";
 
 interface StudentProfile {
@@ -502,8 +502,8 @@ export function ParentPortal({ school }: { school: PublicSchoolInfo }) {
             <div className="panel-card">
               <PageHead title={t.parent.nav.attendance}>
                 <div className="filters-row">
-                  <input type="date" className="form-input" value={attFrom} onChange={(e) => setAttFrom(e.target.value)} aria-label={t.parent.filterFrom} />
-                  <input type="date" className="form-input" value={attTo} onChange={(e) => setAttTo(e.target.value)} aria-label={t.parent.filterTo} />
+                  <DateField style={{ width: 190 }} value={attFrom} max={attTo || undefined} placeholder={t.parent.filterFrom} aria-label={t.parent.filterFrom} onChange={(e) => setAttFrom(e.target.value)} />
+                  <DateField style={{ width: 190 }} value={attTo} min={attFrom || undefined} placeholder={t.parent.filterTo} aria-label={t.parent.filterTo} onChange={(e) => setAttTo(e.target.value)} />
                 </div>
               </PageHead>
 

@@ -2138,7 +2138,15 @@ html[lang="ar"] .lp-ft-h { letter-spacing: 0; }
 .lp-lg-ico { position: absolute; inset-inline-start: .95rem; display: grid; place-items: center; color: #8e96a6; pointer-events: none; }
 .lp-lg-input input { width: 100%; padding: .85rem 2.8rem; font: 600 .92rem var(--f-body); color: var(--navy); background: #fff; border: 1.5px solid #d9cfba; border-radius: 12px; outline: none; transition: border-color .2s, box-shadow .2s; }
 .lp-lg-input input::placeholder { color: #a7b0c2; font-weight: 500; }
-.lp-lg-input input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(27, 92, 255, .15); }
+.lp-lg-input input:focus {
+  border-color: #ffc43c;
+  background: #fffbe8;
+  box-shadow: 0 0 0 4px rgba(255, 196, 60, .35);
+}
+
+/* الأيقونة تتلوّن مع الفوكس */
+.lp-lg-input:focus-within .lp-lg-ico { color: #d99a12; }
+.lp-lg-input:focus-within .lp-lg-eye { color: #d99a12; }
 .lp-lg-field.has-error .lp-lg-input input { border-color: var(--red); box-shadow: 0 0 0 3px rgba(217, 70, 50, .12); }
 .lp-lg-field-err { display: block; margin-top: .4rem; font-size: .78rem; font-weight: 700; color: var(--red); }
 .lp-lg-eye { position: absolute; inset-inline-end: .55rem; display: grid; place-items: center; padding: .4rem; background: transparent; border: 0; border-radius: 8px; color: #8e96a6; cursor: pointer; transition: color .2s, background .2s; }

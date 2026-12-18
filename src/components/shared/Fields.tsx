@@ -4,12 +4,17 @@
  * مكتبة الحقول المخصصة (بديل input / textarea / date / time / color / checkbox).
  * كلها بنفس توقيع الـ Select: onChange={(e) => setX(e.target.value)}
  * الستايل في app/fields.css
+ *
+ * رسائل التحقق: بدل فقاعة المتصفح الافتراضية، كل حقل بيعرض Tip مخصص
+ * تحته (ar/en). تقدر تغيّر النص بـ errorMessage على أي حقل.
  */
 import { createPortal } from "react-dom";
 import {
   forwardRef,
   useCallback,
   useEffect,
+  useId,
+  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
@@ -17,10 +22,13 @@ import {
   type KeyboardEvent as RKeyboardEvent,
   type ReactNode,
   type RefObject,
+  type SyntheticEvent,
 } from "react";
 import {
+  AlertCircle,
   Calendar,
   Check as CheckIcon,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
@@ -51,6 +59,8 @@ interface Common {
   disabled?: boolean;
   required?: boolean;
   autoFocus?: boolean;
+  /** يستبدل رسالة التحقق الافتراضية */
+  errorMessage?: string;
   "aria-label"?: string;
   "aria-invalid"?: boolean;
   "aria-describedby"?: string;
@@ -68,6 +78,90 @@ const todayISO = () => {
 function parseISO(v: string) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || "");
   return m ? { y: +m[1], m: +m[2] - 1, d: +m[3] } : null;
+}
+
+/* ------------------------------------------------------------------ */
+/* Validation: رسالة مخصصة بدل فقاعة المتصفح                            */
+/* ------------------------------------------------------------------ */
+
+type Kind = "text" | "number" | "area" | "date" | "time";
+type Validatable = HTMLInputElement | HTMLTextAreaElement;
+
+function messageFor(el: Validatable, ar: boolean, kind: Kind): string {
+  const v = el.validity;
+
+  if (v.valueMissing) {
+    switch (kind) {
+      case "date":
+        return ar ? "اختار التاريخ الأول" : "Please pick a date";
+      case "time":
+        return ar ? "اختار الوقت الأول" : "Please pick a time";
+      case "number":
+        return ar ? "اكتب رقم الأول" : "Please enter a number";
+      case "area":
+        return ar ? "اكتب النص هنا، الحقل ده مطلوب" : "This field can't be empty";
+      default:
+        return ar ? "الحقل ده مطلوب، اكتب البيانات الأول" : "This field is required";
+    }
+  }
+  if (v.tooShort) {
+    return ar ? `لازم تكتب ${el.minLength} أحرف على الأقل` : `Enter at least ${el.minLength} characters`;
+  }
+  if (v.tooLong) {
+    return ar ? `الحد الأقصى ${el.maxLength} حرف` : `Maximum ${el.maxLength} characters`;
+  }
+  if (v.typeMismatch) {
+    const type = (el as HTMLInputElement).type;
+    if (type === "email") return ar ? "اكتب إيميل صحيح، مثلاً name@example.com" : "Enter a valid email, e.g. name@example.com";
+    if (type === "url") return ar ? "اكتب رابط صحيح يبدأ بـ https://" : "Enter a valid link starting with https://";
+    return ar ? "القيمة دي مش بالشكل المطلوب" : "This value has the wrong format";
+  }
+  if (v.patternMismatch) {
+    return ar ? "الصيغة مش مظبوطة، راجع اللي كتبته" : "That format isn't valid, please check it";
+  }
+  return ar ? "القيمة دي مش صحيحة" : "This value isn't valid";
+}
+
+function useFieldError(opts: { ar: boolean; kind: Kind; custom?: string; value: string | number | undefined }) {
+  const { ar, kind, custom, value } = opts;
+  const [error, setError] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
+  const uid = useId();
+
+  // أول ما القيمة تتغير الرسالة تختفي
+  useEffect(() => {
+    setError(null);
+  }, [value]);
+
+  const onInvalid = useCallback(
+    (e: SyntheticEvent<Validatable>, focusEl?: HTMLElement | null) => {
+      e.preventDefault(); // يمنع فقاعة المتصفح
+      const el = e.currentTarget;
+      setError(custom ?? messageFor(el, ar, kind));
+      setTick((n) => n + 1);
+
+      // أول حقل غلط في الفورم هو اللي ياخد الفوكس (المتصفح مش هيعملها لأننا منعنا الفقاعة)
+      const form = el.form;
+      if (!form || form.querySelector(":invalid") === el) {
+        const target = focusEl ?? el;
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: "center", behavior: "smooth" });
+      }
+    },
+    [ar, kind, custom]
+  );
+
+  return { error, tick, tipId: `${uid}-err`, onInvalid };
+}
+
+function Tip({ id, message }: { id: string; message: string | null }) {
+  if (!message) return null;
+  return (
+    <span id={id} className="ui-tip" role="alert">
+      <AlertCircle size={14} aria-hidden="true" />
+      <span>{message}</span>
+    </span>
+  );
 }
 
 /* ------------------------------------------------------------------ */
@@ -95,16 +189,18 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
   const { lang } = useLanguage();
   const ar = lang === "ar";
   const [reveal, setReveal] = useState(false);
+  const v = useFieldError({ ar, kind: "text", custom: p.errorMessage, value: p.value });
   const isPwd = p.type === "password";
   const type = isPwd ? (reveal ? "text" : "password") : !p.type || p.type === "search" ? "text" : p.type;
   const canClear = !!p.clearable && !!p.value && !p.disabled;
+  const invalid = !!p["aria-invalid"] || !!v.error;
 
   return (
     <span
       className={cx("ui-field", strip(p.className))}
       style={p.style}
       data-disabled={p.disabled || undefined}
-      data-invalid={p["aria-invalid"] || undefined}
+      data-invalid={invalid || undefined}
     >
       {p.icon && <span className="ui-field-ico" aria-hidden="true">{p.icon}</span>}
       <input
@@ -127,9 +223,10 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
         dir={p.dir}
         title={p.title}
         aria-label={p["aria-label"]}
-        aria-invalid={p["aria-invalid"]}
-        aria-describedby={p["aria-describedby"]}
+        aria-invalid={invalid || undefined}
+        aria-describedby={v.error ? v.tipId : p["aria-describedby"]}
         onChange={(e) => p.onChange(evt(e.target.value))}
+        onInvalid={(e) => v.onInvalid(e)}
         onBlur={p.onBlur}
         onKeyDown={p.onKeyDown}
       />
@@ -148,6 +245,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
           {reveal ? <EyeOff size={15} /> : <Eye size={15} />}
         </button>
       )}
+      <Tip key={v.tick} id={v.tipId} message={v.error} />
     </span>
   );
 });
@@ -167,7 +265,7 @@ export function SearchField(p: Omit<TextFieldProps, "type" | "icon">) {
 }
 
 /* ------------------------------------------------------------------ */
-/* TextArea                                                            */
+/* TextArea: ورقة كراسة، بتكبر مع الكتابة، وعدّاد تحتها                  */
 /* ------------------------------------------------------------------ */
 
 export interface TextAreaProps extends Common {
@@ -181,18 +279,40 @@ export interface TextAreaProps extends Common {
   /** بدون إطار: الستايل كله من inputClassName */
   bare?: boolean;
   inputClassName?: string;
+  /** يكبر مع الكتابة (الافتراضي true) */
+  autoGrow?: boolean;
 }
 
+const AREA_MAX_HEIGHT = 360;
+
 export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function TextArea(p, ref) {
+  const { lang } = useLanguage();
+  const ar = lang === "ar";
+  const inner = useRef<HTMLTextAreaElement>(null);
+  useImperativeHandle(ref, () => inner.current as HTMLTextAreaElement);
+  const v = useFieldError({ ar, kind: "area", custom: p.errorMessage, value: p.value });
+  const invalid = !!p["aria-invalid"] || !!v.error;
+  const grow = !p.bare && p.autoGrow !== false;
+
+  useLayoutEffect(() => {
+    const el = inner.current;
+    if (!grow || !el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, AREA_MAX_HEIGHT)}px`;
+  }, [p.value, grow]);
+
+  const len = p.value.length;
+  const ratio = p.maxLength ? len / p.maxLength : 0;
+
   return (
     <span
       className={cx("ui-field ui-area", p.bare && "ui-field--bare", strip(p.className))}
       style={p.style}
       data-disabled={p.disabled || undefined}
-      data-invalid={p["aria-invalid"] || undefined}
+      data-invalid={invalid || undefined}
     >
       <textarea
-        ref={ref}
+        ref={inner}
         id={p.id}
         name={p.name}
         rows={p.rows ?? 4}
@@ -206,14 +326,22 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
         dir={p.dir}
         title={p.title}
         aria-label={p["aria-label"]}
-        aria-invalid={p["aria-invalid"]}
+        aria-invalid={invalid || undefined}
+        aria-describedby={v.error ? v.tipId : p["aria-describedby"]}
         onChange={(e) => p.onChange(evt(e.target.value))}
+        onInvalid={(e) => v.onInvalid(e)}
       />
       {p.counter && p.maxLength ? (
-        <small className="ui-count" dir="ltr">
-          {p.value.length} / {p.maxLength}
-        </small>
+        <span className={cx("ui-area-foot", ratio >= 1 ? "is-full" : ratio >= 0.9 && "is-near")}>
+          <span className="ui-count-bar" aria-hidden="true">
+            <i style={{ width: `${Math.min(100, ratio * 100)}%` }} />
+          </span>
+          <small className="ui-count" dir="ltr">
+            {len} / {p.maxLength}
+          </small>
+        </span>
       ) : null}
+      <Tip key={v.tick} id={v.tipId} message={v.error} />
     </span>
   );
 });
@@ -238,6 +366,8 @@ export function NumberField(p: NumberFieldProps) {
   const ar = lang === "ar";
   const step = p.step ?? 1;
   const v = String(p.value ?? "");
+  const err = useFieldError({ ar, kind: "number", custom: p.errorMessage, value: v });
+  const invalid = !!p["aria-invalid"] || !!err.error;
   const decimals = (String(step).split(".")[1] ?? "").length;
   const clamp = (n: number) => Math.min(p.max ?? Infinity, Math.max(p.min ?? -Infinity, n));
   const fmt = (n: number) => String(Number(n.toFixed(Math.max(decimals, 2))));
@@ -262,7 +392,7 @@ export function NumberField(p: NumberFieldProps) {
       style={p.style}
       dir="ltr"
       data-disabled={p.disabled || undefined}
-      data-invalid={p["aria-invalid"] || undefined}
+      data-invalid={invalid || undefined}
     >
       {p.stepper !== false && (
         <button
@@ -289,8 +419,10 @@ export function NumberField(p: NumberFieldProps) {
         autoFocus={p.autoFocus}
         title={p.title}
         aria-label={p["aria-label"]}
-        aria-invalid={p["aria-invalid"]}
+        aria-invalid={invalid || undefined}
+        aria-describedby={err.error ? err.tipId : p["aria-describedby"]}
         onChange={(e) => (e.target.value === "" || re.test(e.target.value)) && p.onChange(evt(e.target.value))}
+        onInvalid={(e) => err.onInvalid(e)}
         onBlur={blur}
         onKeyDown={(e) => {
           if (e.key === "ArrowUp") (e.preventDefault(), bump(1));
@@ -309,6 +441,7 @@ export function NumberField(p: NumberFieldProps) {
           <Plus size={14} />
         </button>
       )}
+      <Tip key={err.tick} id={err.tipId} message={err.error} />
     </span>
   );
 }
@@ -407,6 +540,7 @@ function CalendarPanel({
   const today = new Date();
   const sel = parseISO(value);
   const [view, setView] = useState({ y: sel?.y ?? today.getFullYear(), m: sel?.m ?? today.getMonth() });
+  const [mode, setMode] = useState<"days" | "months">("days");
 
   const move = (dm: number) =>
     setView((v) => {
@@ -420,44 +554,86 @@ function CalendarPanel({
   const dow = Array.from({ length: 7 }, (_, i) =>
     new Intl.DateTimeFormat(locale, { weekday: "short" }).format(new Date(2024, 0, 7 + ((6 + i) % 7)))
   );
-  const title = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(new Date(view.y, view.m, 1));
+  const monthNames = Array.from({ length: 12 }, (_, m) => new Intl.DateTimeFormat(locale, { month: "long" }).format(new Date(2024, m, 1)));
+  const monthYear = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(new Date(view.y, view.m, 1));
+  const yearOnly = new Intl.NumberFormat(locale, { useGrouping: false }).format(view.y);
   const Prev = dir === "rtl" ? ChevronRight : ChevronLeft;
   const Next = dir === "rtl" ? ChevronLeft : ChevronRight;
   const Prev2 = dir === "rtl" ? ChevronsRight : ChevronsLeft;
   const Next2 = dir === "rtl" ? ChevronsLeft : ChevronsRight;
   const outside = (iso: string) => (!!min && iso < min) || (!!max && iso > max);
   const now = todayISO();
+  const inMonths = mode === "months";
 
   return (
     <div className="ui-cal">
       <div className="ui-cal-head">
         <button type="button" onClick={() => move(-12)} aria-label={ar ? "السنة اللي فاتت" : "Previous year"}><Prev2 size={15} /></button>
-        <button type="button" onClick={() => move(-1)} aria-label={ar ? "الشهر اللي فات" : "Previous month"}><Prev size={15} /></button>
-        <strong>{title}</strong>
-        <button type="button" onClick={() => move(1)} aria-label={ar ? "الشهر الجاي" : "Next month"}><Next size={15} /></button>
+        <button type="button" onClick={() => move(-1)} disabled={inMonths} aria-label={ar ? "الشهر اللي فات" : "Previous month"}><Prev size={15} /></button>
+        <button
+          type="button"
+          className="ui-cal-title"
+          onClick={() => setMode((m) => (m === "days" ? "months" : "days"))}
+          aria-label={ar ? "اختيار الشهر" : "Choose month"}
+          aria-expanded={inMonths}
+        >
+          <span>{inMonths ? yearOnly : monthYear}</span>
+          <ChevronDown size={14} className={inMonths ? "is-flipped" : undefined} />
+        </button>
+        <button type="button" onClick={() => move(1)} disabled={inMonths} aria-label={ar ? "الشهر الجاي" : "Next month"}><Next size={15} /></button>
         <button type="button" onClick={() => move(12)} aria-label={ar ? "السنة الجاية" : "Next year"}><Next2 size={15} /></button>
       </div>
-      <div className="ui-cal-grid" role="grid">
-        {dow.map((d, i) => (
-          <span key={i} className="ui-cal-dow">{d}</span>
-        ))}
-        {cells.map((d, i) => {
-          if (d === null) return <span key={`e${i}`} />;
-          const iso = toISO(view.y, view.m, d);
-          return (
+
+      {inMonths ? (
+        <div className="ui-cal-months">
+          {monthNames.map((name, m) => (
             <button
-              key={iso}
+              key={m}
               type="button"
-              className={cx("ui-cal-day", iso === value.slice(0, 10) && "is-sel", iso === now && "is-today")}
-              disabled={outside(iso)}
-              aria-pressed={iso === value.slice(0, 10)}
-              onClick={() => onPick(iso)}
+              className={cx(
+                "ui-cal-month",
+                sel && sel.y === view.y && sel.m === m && "is-sel",
+                today.getFullYear() === view.y && today.getMonth() === m && "is-now"
+              )}
+              onClick={() => {
+                setView({ y: view.y, m });
+                setMode("days");
+              }}
             >
-              {new Intl.NumberFormat(locale).format(d)}
+              {name}
             </button>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+      ) : (
+        <div className="ui-cal-grid" role="grid">
+          {dow.map((d, i) => (
+            <span key={i} className={cx("ui-cal-dow", (i === 0 || i === 6) && "is-off")}>{d}</span>
+          ))}
+          {cells.map((d, i) => {
+            if (d === null) return <span key={`e${i}`} />;
+            const iso = toISO(view.y, view.m, d);
+            const col = i % 7;
+            return (
+              <button
+                key={iso}
+                type="button"
+                className={cx(
+                  "ui-cal-day",
+                  (col === 0 || col === 6) && "is-off",
+                  iso === now && "is-today",
+                  iso === value.slice(0, 10) && "is-sel"
+                )}
+                disabled={outside(iso)}
+                aria-pressed={iso === value.slice(0, 10)}
+                onClick={() => onPick(iso)}
+              >
+                {new Intl.NumberFormat(locale).format(d)}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       <div className="ui-pop-foot">
         <button type="button" className="ui-pop-link" disabled={outside(now)} onClick={() => onPick(now)}>
           {ar ? "النهاردة" : "Today"}
@@ -487,6 +663,8 @@ export function DateField(p: DateFieldProps) {
   const [open, setOpen] = useState(false);
   const anchor = useRef<HTMLSpanElement>(null);
   const close = useCallback(() => setOpen(false), []);
+  const v = useFieldError({ ar, kind: "date", custom: p.errorMessage, value: p.value });
+  const invalid = !!p["aria-invalid"] || !!v.error;
   const parsed = parseISO(p.value);
   const label = parsed
     ? new Intl.DateTimeFormat(ar ? "ar-EG" : "en-US", { day: "numeric", month: "short", year: "numeric" }).format(
@@ -502,7 +680,7 @@ export function DateField(p: DateFieldProps) {
       style={p.style}
       data-open={open || undefined}
       data-disabled={p.disabled || undefined}
-      data-invalid={p["aria-invalid"] || undefined}
+      data-invalid={invalid || undefined}
     >
       <button
         type="button"
@@ -515,9 +693,10 @@ export function DateField(p: DateFieldProps) {
         aria-label={p["aria-label"]}
         aria-haspopup="dialog"
         aria-expanded={open}
+        aria-describedby={v.error ? v.tipId : p["aria-describedby"]}
         onClick={() => setOpen((o) => !o)}
       >
-        <Calendar size={16} className="ui-field-ico" aria-hidden="true" />
+        <Calendar size={16} className="ui-field-ico ui-ico-blob" aria-hidden="true" />
         <span className="ui-trigger-text">{label || p.placeholder || (ar ? "اختار التاريخ" : "Pick a date")}</span>
       </button>
       {canClear && (
@@ -525,7 +704,18 @@ export function DateField(p: DateFieldProps) {
           <X size={14} />
         </button>
       )}
-      {p.required && <input className="ui-req" tabIndex={-1} aria-hidden="true" required value={p.value} onChange={() => {}} />}
+      {p.required && (
+        <input
+          className="ui-req"
+          tabIndex={-1}
+          aria-hidden="true"
+          required
+          value={p.value}
+          onChange={() => {}}
+          onInvalid={(e) => v.onInvalid(e, anchor.current?.querySelector<HTMLElement>(".ui-trigger-btn"))}
+        />
+      )}
+      <Tip key={v.tick} id={v.tipId} message={v.error} />
       {open && (
         <Popover anchor={anchor} onClose={close}>
           <CalendarPanel
@@ -568,6 +758,8 @@ export function TimeField(p: TimeFieldProps) {
   const anchor = useRef<HTMLSpanElement>(null);
   const hoursRef = useRef<HTMLDivElement>(null);
   const minsRef = useRef<HTMLDivElement>(null);
+  const v = useFieldError({ ar, kind: "time", custom: p.errorMessage, value: p.value });
+  const invalid = !!p["aria-invalid"] || !!v.error;
   const shown = open ? draft : p.value;
   const [hh, mm] = (draft || "").split(":");
   const step = p.minuteStep ?? 5;
@@ -585,15 +777,15 @@ export function TimeField(p: TimeFieldProps) {
     setOpen(true);
   }
 
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
+
   const close = useCallback(() => {
     setOpen(false);
     if (changed.current) p.onCommit?.(draftRef.current);
     changed.current = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.onCommit]);
-
-  const draftRef = useRef(draft);
-  draftRef.current = draft;
 
   function set(next: string) {
     setDraft(next);
@@ -619,7 +811,7 @@ export function TimeField(p: TimeFieldProps) {
       dir="ltr"
       data-open={open || undefined}
       data-disabled={p.disabled || undefined}
-      data-invalid={p["aria-invalid"] || undefined}
+      data-invalid={invalid || undefined}
     >
       <button
         type="button"
@@ -631,9 +823,10 @@ export function TimeField(p: TimeFieldProps) {
         aria-label={p["aria-label"]}
         aria-haspopup="dialog"
         aria-expanded={open}
+        aria-describedby={v.error ? v.tipId : p["aria-describedby"]}
         onClick={() => (open ? close() : openIt())}
       >
-        <Clock size={15} className="ui-field-ico" aria-hidden="true" />
+        <Clock size={15} className="ui-field-ico ui-ico-blob" aria-hidden="true" />
         <span className="ui-trigger-text">{shown || p.placeholder || "--:--"}</span>
       </button>
       {canClear && (
@@ -649,10 +842,23 @@ export function TimeField(p: TimeFieldProps) {
           <X size={14} />
         </button>
       )}
-      {p.required && <input className="ui-req" tabIndex={-1} aria-hidden="true" required value={p.value} onChange={() => {}} />}
+      {p.required && (
+        <input
+          className="ui-req"
+          tabIndex={-1}
+          aria-hidden="true"
+          required
+          value={p.value}
+          onChange={() => {}}
+          onInvalid={(e) => v.onInvalid(e, anchor.current?.querySelector<HTMLElement>(".ui-trigger-btn"))}
+        />
+      )}
+      <Tip key={v.tick} id={v.tipId} message={v.error} />
       {open && (
         <Popover anchor={anchor} onClose={close}>
           <div className="ui-time" dir="ltr">
+            <span className="ui-time-lab">{ar ? "ساعة" : "Hour"}</span>
+            <span className="ui-time-lab">{ar ? "دقيقة" : "Minute"}</span>
             <div ref={hoursRef} className="ui-time-col" aria-label={ar ? "الساعة" : "Hours"}>
               {Array.from({ length: 24 }, (_, h) => (
                 <button
@@ -699,7 +905,14 @@ export function DateTimeField(p: Common & { value: string; onChange: (e: FieldCh
   const emit = (date: string, tm: string) => p.onChange(evt(date ? `${date}T${tm || "00:00"}` : ""));
   return (
     <div className={cx("ui-dt", strip(p.className))} style={p.style}>
-      <DateField value={d} required={p.required} disabled={p.disabled} aria-label={p["aria-label"]} onChange={(e) => emit(e.target.value, time)} />
+      <DateField
+        value={d}
+        required={p.required}
+        disabled={p.disabled}
+        errorMessage={p.errorMessage}
+        aria-label={p["aria-label"]}
+        onChange={(e) => emit(e.target.value, time)}
+      />
       <TimeField value={time} disabled={p.disabled} clearable={false} onChange={(e) => emit(d || todayISO(), e.target.value)} />
     </div>
   );

@@ -1,3 +1,4 @@
+//api//teacher/classes/[classId]/students
 import { z } from "zod";
 import { route, query, ok, paramId, escapeRegex } from "@/lib/route";
 import { Student } from "@/models";

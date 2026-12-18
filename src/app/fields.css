@@ -153,3 +153,169 @@ html[dir="rtl"] .ui-check--switch[aria-checked="true"] .ui-check-box::after { tr
   .ui-pop { animation: none; }
   .ui-field, .ui-check-box, .ui-check-box::after { transition: none; }
 }
+
+
+/* ===============================================================
+   رسائل التحقق المخصصة (بدل فقاعة المتصفح)
+   =============================================================== */
+.ui-field[data-invalid],
+.ui-field[data-invalid]:focus-within,
+.ui-field[data-invalid][data-open] { border-color: #e11d48; box-shadow: 0 0 0 3px rgba(225, 29, 72, .13); }
+
+.ui-tip {
+  position: absolute; z-index: 20; top: calc(100% + 9px); inset-inline-start: .5rem;
+  display: flex; align-items: center; gap: .4rem; width: max-content; max-width: min(320px, calc(100vw - 2rem));
+  padding: .45rem .8rem; font: 800 .78rem/1.5 inherit; font-family: inherit; color: #be123c;
+  background: #fff1f2; border: 1.5px solid #fda4af; border-radius: 10px;
+  box-shadow: 0 10px 20px -8px rgba(190, 18, 60, .35);
+  pointer-events: none; animation: ui-tip-in .45s cubic-bezier(.2, .8, .2, 1);
+}
+.ui-tip svg { flex: none; }
+.ui-tip::before {
+  content: ""; position: absolute; top: -6px; inset-inline-start: 14px; width: 10px; height: 10px;
+  background: #fff1f2; border: solid #fda4af; border-width: 1.5px 1.5px 0 0; rotate: -45deg;
+}
+@keyframes ui-tip-in {
+  0% { opacity: 0; translate: 0 -6px; }
+  40% { opacity: 1; translate: 0 0; }
+  55% { translate: -4px 0; }
+  70% { translate: 4px 0; }
+  85% { translate: -2px 0; }
+  100% { translate: 0 0; }
+}
+
+/* ===============================================================
+   Textarea: ورقة كراسة
+   =============================================================== */
+.ui-field.ui-area:not(.ui-field--bare) {
+  flex-direction: column; align-items: stretch; gap: 0; padding: 0;
+  background: #fffdf6; border-radius: 14px;
+}
+.ui-field.ui-area:not(.ui-field--bare)::before {
+  content: ""; position: absolute; inset-block: 0; inset-inline-start: 2.4rem; width: 2px;
+  background: rgba(217, 70, 50, .35); pointer-events: none; z-index: 1;
+}
+.ui-area:not(.ui-field--bare) .ui-field-input {
+  display: block; min-height: 96px; max-height: 360px; padding-block: 0; padding-inline: 3.2rem 1rem;
+  font-size: .92rem; line-height: 32px; resize: none; overflow-y: auto; scrollbar-width: thin;
+  background-color: transparent;
+  background-image: repeating-linear-gradient(to bottom, transparent 0 31px, rgba(70, 110, 190, .17) 31px 32px);
+  background-attachment: local; border-radius: 12px 12px 0 0;
+}
+.ui-area:not(.ui-field--bare):not(:has(.ui-area-foot)) .ui-field-input { border-radius: 12px; }
+.ui-area:not(.ui-field--bare) .ui-field-input::placeholder { color: #a8a08a; font-weight: 600; }
+
+.ui-area-foot {
+  display: flex; align-items: center; gap: .7rem; padding: .4rem .8rem;
+  background: #faf6ea; border-top: 1.5px dashed #e0d5bb; border-radius: 0 0 12px 12px;
+}
+.ui-count-bar { flex: 1; height: 5px; overflow: hidden; background: #ece4cc; border-radius: 999px; }
+.ui-count-bar > i { display: block; height: 100%; background: #ffc43c; border-radius: 999px; transition: width .2s, background .2s; }
+.ui-area-foot .ui-count {
+  align-self: auto; padding: .1rem .6rem; font-size: .72rem; font-weight: 800; color: #07173d;
+  background: #fff; border: 1px solid #e0d5bb; border-radius: 999px;
+}
+.ui-area-foot.is-near .ui-count-bar > i { background: #f59e0b; }
+.ui-area-foot.is-full .ui-count-bar > i { background: #e11d48; }
+.ui-area-foot.is-full .ui-count { color: #be123c; border-color: #fda4af; background: #fff1f2; }
+
+/* ===============================================================
+   Date / Time: trigger + popover
+   =============================================================== */
+.ui-ico-blob {
+  display: block; box-sizing: content-box; padding: 6px; color: #07173d; background: #fff3cf;
+  border-radius: 58% 42% 55% 45% / 46% 54% 46% 54%;
+}
+.ui-compact .ui-ico-blob { padding: 4px; }
+.ui-field.ui-trigger { padding-inline-start: .4rem; }
+
+.ui-cal { width: 300px; }
+.ui-cal-head { grid-template-columns: 30px 30px minmax(0, 1fr) 30px 30px; margin-bottom: .6rem; }
+.ui-cal-head button:disabled { opacity: .3; cursor: default; }
+.ui-cal-head .ui-cal-title {
+  display: inline-flex; align-items: center; justify-content: center; gap: .3rem; width: auto; height: 34px; padding: 0 .5rem;
+  font: 800 .95rem inherit; font-family: inherit; color: #07173d; background: transparent; border-radius: 10px;
+}
+.ui-cal-head .ui-cal-title:hover { background: #fff3cf; }
+.ui-cal-title svg { transition: rotate .2s; }
+.ui-cal-title svg.is-flipped { rotate: 180deg; }
+
+.ui-cal-grid { gap: 3px; }
+.ui-cal-dow { padding: .35rem 0 .45rem; border-bottom: 1.5px dashed #e0d5bb; }
+.ui-cal-dow.is-off { color: #d94632; }
+.ui-cal-day { border-radius: 12px; transition: background .15s, translate .15s; }
+.ui-cal-day.is-off { color: #d94632; }
+.ui-cal-day:hover:not(:disabled) { translate: 0 -1px; }
+.ui-cal-day.is-today { color: #07173d; background: #ffe47e; box-shadow: none; }
+.ui-cal-day.is-sel { color: #fff; font-weight: 800; background: #07173d; box-shadow: 2px 2px 0 #ffc43c; }
+
+.ui-cal-months { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; padding: .2rem 0; }
+.ui-cal-month {
+  padding: .75rem 0; font: 800 .86rem inherit; font-family: inherit; color: #07173d; background: #fff;
+  border: 1.5px solid #e0d5bb; border-radius: 12px; cursor: pointer; transition: background .15s;
+}
+.ui-cal-month:hover { background: #fff3cf; }
+.ui-cal-month.is-now { background: #ffe47e; }
+.ui-cal-month.is-sel { color: #fff; background: #07173d; border-color: #07173d; box-shadow: 2px 2px 0 #ffc43c; }
+
+.ui-cal .ui-pop-link { color: #07173d; background: #fff3cf; border-radius: 999px; padding: .38rem .95rem; }
+.ui-cal .ui-pop-link:hover:not(:disabled) { background: #ffc43c; }
+.ui-cal .ui-pop-link.is-danger { color: #dc2626; background: #fee2e2; }
+.ui-cal .ui-pop-link.is-danger:hover { background: #fecaca; }
+
+.ui-time-lab { text-align: center; padding-bottom: .1rem; font: 800 .7rem inherit; font-family: inherit; color: #5b6b84; }
+.ui-time-col { background: #fff; border: 1.5px solid #e0d5bb; border-radius: 12px; }
+.ui-time-opt { transition: background .15s; }
+.ui-time-opt.is-sel { box-shadow: 2px 2px 0 #ffc43c; }
+
+/* مقبض الـ bottom sheet على الموبايل */
+@media (max-width: 560px) {
+  .ui-pop::before { content: ""; display: block; width: 44px; height: 5px; margin: 0 auto .8rem; background: #e0d5bb; border-radius: 999px; }
+  .ui-cal { width: 100%; }
+  .ui-tip { max-width: calc(100vw - 2.5rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-tip { animation: none; }
+  .ui-cal-title svg, .ui-count-bar > i, .ui-cal-day, .ui-time-opt { transition: none; }
+}
+
+/* ===============================================================
+   Focus بلون واحد دافي: كهرماني + هالة ناعمة (بدل الكحلي)
+   =============================================================== */
+.ui-field:focus-within,
+.ui-field[data-open],
+.ui-select-trigger:focus-visible,
+.ui-select-trigger[data-state="open"],
+.form-input:focus,
+.form-select:focus,
+.form-textarea:focus {
+  border-color: #f0b323;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(255, 196, 60, .28);
+}
+
+/* الأيقونة تدفى مع الفوكس بدل ما تبقى سودا */
+.ui-field:focus-within .ui-field-ico,
+.ui-field[data-open] .ui-field-ico { color: #b7791f; }
+
+/* الحقل الغلط يفضل أحمر */
+.ui-field[data-invalid]:focus-within {
+  border-color: #e11d48;
+  box-shadow: 0 0 0 4px rgba(225, 29, 72, .14);
+}
+
+/* حقل البحث الكبير بتاع الطلاب / المستخدمين (.sx-search): كان له بوردر كحلي ثابت وظل سميك */
+.sx-search:focus-within {
+  border-color: #f0b323;
+  box-shadow: 4px 4px 0 #ffc43c;
+}
+
+/* أزرار الـ popover والـ clear: نفس الدفا */
+.ui-field-btn:focus-visible,
+.ui-pop button:focus-visible,
+.ui-pop-link:focus-visible,
+.ui-check:focus-visible {
+  outline: 2px solid #f0b323;
+  outline-offset: 2px;
+}

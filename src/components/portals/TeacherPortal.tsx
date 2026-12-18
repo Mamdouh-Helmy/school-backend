@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   BookOpen,
   CalendarClock,
+  CalendarDays,
   ClipboardCheck,
   Edit3,
   EyeOff,
@@ -17,7 +18,6 @@ import {
   NotebookPen,
   Phone,
   Plus,
-  Search,
   Sparkles,
   Trash2,
   Users,
@@ -31,7 +31,9 @@ import { AnnouncementsView } from "@/components/shared/AnnouncementsView";
 import { MediaGalleryView } from "@/components/shared/MediaGalleryView";
 import { FileUploader } from "@/components/shared/FileUploader";
 import { Select } from "@/components/shared/Select";
+import { Check, DateField, NumberField, SearchField, TextArea, TextField } from "@/components/shared/Fields";
 import { HomeworkSubmissionsPanel } from "@/components/shared/HomeworkSubmissionsPanel";
+import { TeacherTimetable } from "@/components/portals/TeacherTimetable";
 
 interface TeacherAssignmentItem {
   _id: string;
@@ -412,6 +414,7 @@ export function TeacherPortal({ school }: { school: PublicSchoolInfo }) {
 
   const navItems: PortalNavItem[] = [
     { id: "classes", label: t.teacher.nav.classes, icon: <Users size={18} /> },
+    { id: "timetable", label: ar ? "جدولي" : "My timetable", icon: <CalendarDays size={18} /> },
     { id: "notes", label: t.teacher.nav.notes, icon: <NotebookPen size={18} /> },
     { id: "homework", label: t.teacher.nav.homework, icon: <BookOpen size={18} /> },
     { id: "media", label: t.teacher.nav.media, icon: <ImageIcon size={18} /> },
@@ -517,16 +520,12 @@ export function TeacherPortal({ school }: { school: PublicSchoolInfo }) {
                   <h2 className="panel-title">
                     {t.teacher.studentsInClass} <span className="nx-count">{students.length}</span>
                   </h2>
-                  <label className="nx-search">
-                    <Search size={16} aria-hidden="true" />
-                    <input
-                      type="search"
-                      placeholder={t.teacher.searchStudent}
-                      aria-label={t.teacher.searchStudent}
-                      value={studentQuery}
-                      onChange={(e) => setStudentQuery(e.target.value)}
-                    />
-                  </label>
+                  <SearchField
+                    className="nx-search"
+                    placeholder={t.teacher.searchStudent}
+                    value={studentQuery}
+                    onChange={(e) => setStudentQuery(e.target.value)}
+                  />
                 </div>
 
                 {students.length === 0 ? (
@@ -570,6 +569,9 @@ export function TeacherPortal({ school }: { school: PublicSchoolInfo }) {
                 )}
               </section>
             )}
+
+            {/* ----------------------------- Timetable ----------------------------- */}
+            {activeTab === "timetable" && <TeacherTimetable />}
 
             {/* ------------------------------- Notes ------------------------------- */}
             {activeTab === "notes" && (
@@ -621,21 +623,20 @@ export function TeacherPortal({ school }: { school: PublicSchoolInfo }) {
 
                       <div className="form-field">
                         <label className="form-label" htmlFor="note-content">{t.teacher.noteContent}</label>
-                        <textarea
+                        <TextArea
                           id="note-content"
                           rows={5}
                           required
-                          className="form-textarea"
                           value={noteContent}
                           onChange={(e) => setNoteContent(e.target.value)}
                         />
                       </div>
 
-                      <label className="nx-toggle">
-                        <input type="checkbox" checked={noteVisible} onChange={(e) => setNoteVisible(e.target.checked)} />
-                        <i aria-hidden="true" />
-                        <span>{t.teacher.visibleToParent}</span>
-                      </label>
+                      <div className="nx-toggle">
+                        <Check variant="switch" checked={noteVisible} onChange={setNoteVisible}>
+                          {t.teacher.visibleToParent}
+                        </Check>
+                      </div>
 
                       <div className="form-actions">
                         <button type="submit" className="btn-pill-blue">
@@ -862,30 +863,28 @@ export function TeacherPortal({ school }: { school: PublicSchoolInfo }) {
 
                         <div className="form-field">
                           <label className="form-label" htmlFor="hw-title">{t.teacher.hwTitle}</label>
-                          <input id="hw-title" type="text" required autoFocus className="form-input" value={hwTitle} onChange={(e) => setHwTitle(e.target.value)} />
+                          <TextField id="hw-title" required autoFocus value={hwTitle} onChange={(e) => setHwTitle(e.target.value)} />
                         </div>
 
                         <div className="form-field">
                           <label className="form-label" htmlFor="hw-desc">{t.teacher.hwDesc}</label>
-                          <textarea id="hw-desc" rows={4} className="form-textarea" value={hwDesc} onChange={(e) => setHwDesc(e.target.value)} />
+                          <TextArea id="hw-desc" rows={4} value={hwDesc} onChange={(e) => setHwDesc(e.target.value)} />
                         </div>
 
                         <div className="form-grid-2">
                           <div className="form-field">
                             <label className="form-label" htmlFor="hw-due">{t.teacher.hwDueDate}</label>
-                            <input id="hw-due" type="date" className="form-input" value={hwDueDate} onChange={(e) => setHwDueDate(e.target.value)} />
+                            <DateField id="hw-due" value={hwDueDate} onChange={(e) => setHwDueDate(e.target.value)} />
                           </div>
                           <div className="form-field">
                             <label className="form-label" htmlFor="hw-max">
                               {ar ? "الدرجة النهائية (اختياري)" : "Max score (optional)"}
                             </label>
-                            <input
+                            <NumberField
                               id="hw-max"
-                              type="number"
-                              inputMode="decimal"
                               min={1}
-                              step="0.5"
-                              className="form-input"
+                              step={0.5}
+                              style={{ maxWidth: "none" }}
                               value={hwMaxScore}
                               onChange={(e) => setHwMaxScore(e.target.value)}
                             />
@@ -947,11 +946,11 @@ export function TeacherPortal({ school }: { school: PublicSchoolInfo }) {
                         <form onSubmit={handleCreateAlbum}>
                           <div className="form-field">
                             <label className="form-label" htmlFor="alb-title">{t.admin.media.albumTitle}</label>
-                            <input id="alb-title" type="text" required className="form-input" value={albumTitle} onChange={(e) => setAlbumTitle(e.target.value)} />
+                            <TextField id="alb-title" required value={albumTitle} onChange={(e) => setAlbumTitle(e.target.value)} />
                           </div>
                           <div className="form-field">
                             <label className="form-label" htmlFor="alb-section">{t.admin.media.section}</label>
-                            <input id="alb-section" type="text" className="form-input" value={albumSection} onChange={(e) => setAlbumSection(e.target.value)} />
+                            <TextField id="alb-section" value={albumSection} onChange={(e) => setAlbumSection(e.target.value)} />
                           </div>
                           <div className="form-actions">
                             <button type="submit" className="btn-pill-blue">
@@ -977,11 +976,11 @@ export function TeacherPortal({ school }: { school: PublicSchoolInfo }) {
                         <div className="form-grid-2">
                           <div className="form-field">
                             <label className="form-label" htmlFor="med-title">{t.admin.media.mediaTitle}</label>
-                            <input id="med-title" type="text" className="form-input" value={mediaTitle} onChange={(e) => setMediaTitle(e.target.value)} />
+                            <TextField id="med-title" value={mediaTitle} onChange={(e) => setMediaTitle(e.target.value)} />
                           </div>
                           <div className="form-field">
                             <label className="form-label" htmlFor="med-section">{t.admin.media.section}</label>
-                            <input id="med-section" type="text" className="form-input" value={mediaSection} onChange={(e) => setMediaSection(e.target.value)} />
+                            <TextField id="med-section" value={mediaSection} onChange={(e) => setMediaSection(e.target.value)} />
                           </div>
                         </div>
                         <div className="form-field">
