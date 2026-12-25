@@ -1,0 +1,64 @@
+services:
+  mongo:
+    image: mongo:8.0
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:?set MONGO_USER in .env}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?set MONGO_PASSWORD in .env}
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      target: runner
+      secrets: [env]
+    env_file: .env
+    environment:
+      MONGODB_URI: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongo:27017/school?authSource=admin
+    volumes:
+      - uploads:/app/storage
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    command: caddy reverse-proxy --from ${DOMAIN:?set DOMAIN in .env} --to app:3000
+    ports: ["80:80", "443:443"]
+    volumes:
+      - caddy_data:/data
+    depends_on: [app]
+    restart: unless-stopped
+
+  seed:
+    profiles: [tools]
+    build:
+      context: .
+      target: builder
+      secrets: [env]
+    env_file: .env
+    environment:
+      MONGODB_URI: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongo:27017/school?authSource=admin
+    volumes:
+      - ./.env:/app/.env:ro
+    depends_on:
+      mongo:
+        condition: service_healthy
+    command: npm run seed:admin
+
+secrets:
+  env:
+    file: .env
+
+volumes:
+  mongo_data:
+  caddy_data:
+  uploads:
