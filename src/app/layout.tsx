@@ -18,6 +18,7 @@ import { Providers } from "@/components/Providers";
 import { ThemeStyle } from "@/components/ThemeStyle";
 import { LocationGate } from "@/components/LocationGate";
 import { getPublicSchoolInfo } from "@/lib/school";
+import { SITE, schoolJsonLd } from "@/lib/seo";
 
 // اقرا الإعدادات مع كل request عشان اللون مايتثبتش وقت الـ build
 export const dynamic = "force-dynamic";
@@ -89,9 +90,21 @@ const arefRuqaa = Aref_Ruqaa({
 });
 
 export const metadata: Metadata = {
-  title: "مدرسة رسالة | Resala Academy — School Portal",
-  description:
-    "منصة مدرسة رسالة المتكاملة للتواصل الذكي مع أولياء الأمور، متابعة الحضور بالـ QR، ملاحظات الفصول، ونتائج الكنترول.",
+  metadataBase: new URL(SITE.url),
+  title: { default: SITE.title, template: `%s | ${SITE.name}` },
+  description: SITE.description,
+  applicationName: SITE.name,
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    locale: "ar_EG",
+    url: "/",
+    siteName: SITE.name,
+    title: SITE.title,
+    description: SITE.description,
+  },
+  twitter: { card: "summary_large_image", title: SITE.title, description: SITE.description },
+  robots: { index: true, follow: true },
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -104,6 +117,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang="ar" dir="rtl" className={fontVars} data-scroll-behavior="smooth">
       <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(schoolJsonLd).replace(/</g, "\\u003c") }}
+        />
         <ThemeStyle color={school.primaryColor} />
         <Providers>
           {children}
