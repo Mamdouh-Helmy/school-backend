@@ -4,6 +4,8 @@ services:
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:?set MONGO_USER in .env}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?set MONGO_PASSWORD in .env}
+    # reachable only from the server itself (use an SSH tunnel)
+    ports: ["127.0.0.1:27017:27017"]
     volumes:
       - mongo_data:/data/db
     healthcheck:
