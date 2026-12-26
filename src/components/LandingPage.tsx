@@ -89,7 +89,7 @@ export function LandingPage({ school, notices }: LandingPageProps) {
         ArrowIcon={Arrow}
       />
 
-      <ChalkboardStats stats={X.stats} />
+      {X.stats.length > 0 && <ChalkboardStats stats={X.stats} />}
 
       <DayTimelineSection timeline={L.timeline} langKey={lang} />
 
@@ -98,7 +98,7 @@ export function LandingPage({ school, notices }: LandingPageProps) {
       <div className="lp-sheet">
         <StagesSection stages={X.stages} />
         <CourtyardSection courtyard={L.courtyard} board={board} />
-        <VoicesSection voices={X.voices} />
+        {X.voices.items.length > 0 && <VoicesSection voices={X.voices} />}
         <FaqCtaSection faq={X.faq} cta={X.cta} ArrowIcon={Arrow} />
       </div>
 

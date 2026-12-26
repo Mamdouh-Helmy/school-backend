@@ -4,7 +4,6 @@ services:
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:?set MONGO_USER in .env}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?set MONGO_PASSWORD in .env}
-    # reachable only from the server itself (use an SSH tunnel)
     ports: ["127.0.0.1:27017:27017"]
     volumes:
       - mongo_data:/data/db
@@ -33,10 +32,12 @@ services:
 
   caddy:
     image: caddy:2-alpine
-    command: caddy reverse-proxy --from ${DOMAIN:?set DOMAIN in .env} --to app:3000
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
     ports: ["80:80", "443:443"]
     volumes:
       - caddy_data:/data
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
     depends_on: [app]
     restart: unless-stopped
 

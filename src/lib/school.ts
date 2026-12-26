@@ -7,16 +7,11 @@ export interface PublicSchoolInfo {
   schoolNameEn: string;
   logoUrl?: string;
   primaryColor: string;
-  /** العام الدراسي الحالي: بيجي من إعدادات المدرسة بس */
   academicYear?: string;
-  /** الموبايل الأساسي */
   phone?: string;
-  /** رقم تاني (أرضي) */
   phone2?: string;
   email?: string;
-  /** العنوان بالعربي */
   address?: string;
-  /** العنوان بالإنجليزي */
   addressEn?: string;
 }
 
@@ -27,10 +22,9 @@ export interface PublicNoticeItem {
   publishAt: string;
 }
 
-// ملاحظة: مفيش academicYear هنا عن قصد، لأنه لازم يتكتب من الداشبورد
 export const DEFAULT_SCHOOL: PublicSchoolInfo = {
-  schoolName: "مدرسة رسالة",
-  schoolNameEn: "Resala Academy",
+  schoolName: "مدارس رسالة",
+  schoolNameEn: "Resala National and International Schools",
   primaryColor: "#1d4ed8",
   phone: "+201000355323",
   phone2: "033089777",
@@ -66,13 +60,10 @@ export async function getPublicSchoolInfo(): Promise<PublicSchoolInfo> {
       schoolNameEn: doc.schoolNameEn || DEFAULT_SCHOOL.schoolNameEn,
       logoUrl: doc.logoUrl || undefined,
       primaryColor: doc.primaryColor || DEFAULT_SCHOOL.primaryColor,
-      // من الإعدادات بس: لو فاضي يرجع undefined والواجهة تخفيه
       academicYear: doc.academicYear?.trim() || undefined,
       phone: doc.phone || DEFAULT_SCHOOL.phone,
       address: doc.address || DEFAULT_SCHOOL.address,
       addressEn: doc.addressEn || DEFAULT_SCHOOL.addressEn,
-      // لو الأدمن مسح الحقل (نص فاضي) يتشال فعلاً من الموقع؛
-      // ولو الحقل مش موجود أصلاً في الداتابيز (دوك قديم) ياخد القيمة الافتراضية
       phone2: doc.phone2 ?? DEFAULT_SCHOOL.phone2,
       email: doc.email ?? DEFAULT_SCHOOL.email,
     };

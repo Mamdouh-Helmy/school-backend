@@ -20,10 +20,8 @@ import { LocationGate } from "@/components/LocationGate";
 import { getPublicSchoolInfo } from "@/lib/school";
 import { SITE, schoolJsonLd } from "@/lib/seo";
 
-// اقرا الإعدادات مع كل request عشان اللون مايتثبتش وقت الـ build
 export const dynamic = "force-dynamic";
 
-/* Existing fonts (still used by the portals via globals.css) */
 const cairo = Cairo({
   subsets: ["arabic", "latin"],
   weight: ["400", "500", "600", "700", "800", "900"],
@@ -52,7 +50,6 @@ const playfair = Playfair_Display({
   display: "swap",
 });
 
-/* New landing-page fonts */
 const fraunces = Fraunces({
   subsets: ["latin"],
   weight: ["500", "600", "700"],

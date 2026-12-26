@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { MapPin, X } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { getGeoPermission, requestLocation, type GeoPermission } from "@/lib/clientContext";
@@ -25,6 +26,9 @@ function steps(ar: boolean) {
 export function LocationGate() {
   const { lang } = useLanguage();
   const ar = lang === "ar";
+  const pathname = usePathname();
+  // الموقع مطلوب في صفحة الدخول والبوابات بس، مش في الصفحة العامة
+  const needsLocation = pathname === "/login" || pathname.startsWith("/portal");
   const [state, setState] = useState<GeoPermission | "ok" | "checking">("checking");
   const [hidden, setHidden] = useState(false);
 
@@ -35,6 +39,7 @@ export function LocationGate() {
   }, []);
 
   useEffect(() => {
+    if (!needsLocation) return;
     let active = true;
     (async () => {
       const p = await getGeoPermission();
@@ -43,7 +48,7 @@ export function LocationGate() {
         await ask(); // بيجيب الموقع بصمت من غير popup
       } else if (p === "prompt") {
         setState("prompt");
-        void ask(); // بيظهر popup الإذن أول ما الزائر يدخل
+        void ask(); // بيظهر popup الإذن أول ما يدخل صفحة محتاجة الموقع
       } else {
         setState(p);
       }
@@ -51,9 +56,9 @@ export function LocationGate() {
     return () => {
       active = false;
     };
-  }, [ask]);
+  }, [ask, needsLocation]);
 
-  if (hidden || state === "ok" || state === "checking" || state === "unsupported") return null;
+  if (!needsLocation || hidden || state === "ok" || state === "checking" || state === "unsupported") return null;
 
   const denied = state === "denied";
   const insecure = state === "insecure";
