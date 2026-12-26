@@ -174,9 +174,13 @@ export function CampusMediaGallery() {
   const NextIcon = ar ? ChevronLeft : ChevronRight;
 
   useEffect(() => {
-    stripRef.current
-      ?.querySelector(`[data-active="true"]`)
-      ?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    const strip = stripRef.current;
+    const activeEl = strip?.querySelector<HTMLElement>(`[data-active="true"]`);
+    if (!strip || !activeEl) return;
+    // Scroll ONLY the horizontal thumbnail strip (never scroll the page vertically)
+    if (strip.scrollWidth <= strip.clientWidth) return;
+    const targetLeft = activeEl.offsetLeft - (strip.clientWidth - activeEl.offsetWidth) / 2;
+    strip.scrollTo({ left: targetLeft, behavior: "smooth" });
   }, [activeIdx, tab]);
 
   function step(delta: number) {
