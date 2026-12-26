@@ -8,12 +8,12 @@ import { apiFetch } from "@/lib/api";
 import { FileUploader } from "@/components/shared/FileUploader";
 import { useConfirm } from "@/components/shared/ConfirmDialog";
 import { Select } from "@/components/shared/Select";
-import { DateTimeField, TextArea, TextField } from "@/components/shared/Fields";
+import { DateTimeField, TextArea, TextField, Check } from "@/components/shared/Fields";
 import { AnnouncementCard, type NoticeData } from "@/components/shared/MediaCards";
 
 const TYPES = ["news", "announcement", "event", "holiday", "calendar", "exam_schedule", "rule", "document", "activity"] as const;
-type Item = NoticeData & { _id: string; audience: "all" | "class"; schoolClass?: string };
-const EMPTY = { type: "announcement", title: "", body: "", audience: "all", schoolClass: "", publishAt: "" };
+type Item = NoticeData & { _id: string; audience: "all" | "class"; schoolClass?: string; schoolClasses?: string[] };
+const EMPTY = { type: "announcement", title: "", body: "", audience: "all", schoolClasses: [] as string[], publishAt: "" };
 
 // ISO -> قيمة DateTimeField (YYYY-MM-DDTHH:mm) بالتوقيت المحلي
 const toLocal = (iso: string) => {
@@ -22,7 +22,8 @@ const toLocal = (iso: string) => {
 };
 
 export function AdminAnnouncementsSection() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const ar = lang === "ar";
   const confirm = useConfirm();
   const [items, setItems] = useState<Item[]>([]);
   const [classes, setClasses] = useState<{ _id: string; name: string; grade: string }[]>([]);
@@ -30,7 +31,7 @@ export function AdminAnnouncementsSection() {
   const [files, setFiles] = useState<{ title: string; url: string }[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const set = (k: keyof typeof EMPTY, v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const set = <K extends keyof typeof EMPTY>(k: K, v: (typeof EMPTY)[K]) => setForm((f) => ({ ...f, [k]: v }));
   const fail = useCallback((e: unknown) => setMsg({ ok: false, text: e instanceof Error ? e.message : t.common.errorGeneric }), [t.common.errorGeneric]);
 
   const load = useCallback(async () => {
@@ -47,13 +48,28 @@ export function AdminAnnouncementsSection() {
 
   function reset() { setForm(EMPTY); setFiles([]); setEditingId(null); }
 
+  function toggleClass(id: string) {
+    setForm((f) => ({
+      ...f,
+      schoolClasses: f.schoolClasses.includes(id)
+        ? f.schoolClasses.filter((x) => x !== id)
+        : [...f.schoolClasses, id],
+    }));
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     setMsg(null);
+    if (form.audience === "class" && form.schoolClasses.length === 0) {
+      setMsg({ ok: false, text: ar ? "اختار فصل واحد على الأقل" : "Select at least one class" });
+      return;
+    }
     const payload = {
-      type: form.type, title: form.title, audience: form.audience,
+      type: form.type,
+      title: form.title,
+      audience: form.audience,
       body: editingId ? form.body : form.body || undefined,
-      ...(form.audience === "class" && { schoolClass: form.schoolClass || classes[0]?._id }),
+      ...(form.audience === "class" && { schoolClasses: form.schoolClasses }),
       ...(form.publishAt && { publishAt: new Date(form.publishAt).toISOString() }),
       attachments: files,
     };
@@ -69,7 +85,8 @@ export function AdminAnnouncementsSection() {
 
   function edit(a: Item) {
     setEditingId(a._id);
-    setForm({ type: a.type, title: a.title, body: a.body ?? "", audience: a.audience, schoolClass: a.schoolClass ?? "", publishAt: toLocal(a.publishAt) });
+    const clsList = a.schoolClasses?.length ? a.schoolClasses : a.schoolClass ? [a.schoolClass] : [];
+    setForm({ type: a.type, title: a.title, body: a.body ?? "", audience: a.audience, schoolClasses: clsList, publishAt: toLocal(a.publishAt) });
     setFiles(a.attachments ?? []);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -82,6 +99,9 @@ export function AdminAnnouncementsSection() {
       await load();
     } catch (err) { fail(err); }
   }
+
+  const classMap = new Map(classes.map((c) => [c._id, `${c.grade} · ${c.name}`]));
+  const allSelected = classes.length > 0 && form.schoolClasses.length === classes.length;
 
   return (
     <div>
@@ -105,17 +125,58 @@ export function AdminAnnouncementsSection() {
           </div>
           <div className="form-field">
             <label className="form-label">{t.admin.announcements.audience}</label>
-            <Select className="form-select" value={form.audience} onChange={(e) => set("audience", e.target.value)}>
+            <Select
+              className="form-select"
+              value={form.audience}
+              onChange={(e) => {
+                const next = e.target.value as "all" | "class";
+                setForm((f) => ({
+                  ...f,
+                  audience: next,
+                  schoolClasses: next === "class" && f.schoolClasses.length === 0 && classes[0] ? [classes[0]._id] : f.schoolClasses,
+                }));
+              }}
+            >
               <option value="all">{t.admin.announcements.audienceAll}</option>
               <option value="class">{t.admin.announcements.audienceClass}</option>
             </Select>
           </div>
           {form.audience === "class" && (
             <div className="form-field">
-              <label className="form-label">{t.admin.students.classLabel}</label>
-              <Select className="form-select" value={form.schoolClass || classes[0]?._id || ""} onChange={(e) => set("schoolClass", e.target.value)}>
-                {classes.map((c) => <option key={c._id} value={c._id}>{c.grade} · {c.name}</option>)}
-              </Select>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem", marginBottom: "0.45rem" }}>
+                <label className="form-label" style={{ margin: 0 }}>
+                  {t.admin.students.classLabel} ({form.schoolClasses.length})
+                </label>
+                {classes.length > 0 && (
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    style={{ padding: "0.2rem 0.6rem", fontSize: "0.75rem" }}
+                    onClick={() => set("schoolClasses", allSelected ? [] : classes.map((c) => c._id))}
+                  >
+                    {allSelected ? (ar ? "إلغاء الكل" : "Clear all") : (ar ? "تحديد الكل" : "Select all")}
+                  </button>
+                )}
+              </div>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))",
+                  gap: "0.45rem",
+                  maxHeight: 190,
+                  overflowY: "auto",
+                  padding: "0.65rem",
+                  border: "1.5px solid var(--line)",
+                  borderRadius: 12,
+                  background: "var(--paper-soft)",
+                }}
+              >
+                {classes.map((c) => (
+                  <Check key={c._id} checked={form.schoolClasses.includes(c._id)} onChange={() => toggleClass(c._id)}>
+                    {c.grade} · {c.name}
+                  </Check>
+                ))}
+              </div>
             </div>
           )}
           <div className="form-field">
@@ -141,14 +202,21 @@ export function AdminAnnouncementsSection() {
 
         <section className="mc-stack">
           {items.length === 0 && <div className="empty-state">{t.common.noData}</div>}
-          {items.map((a) => (
-            <AnnouncementCard key={a._id} item={a} actions={
-              <div className="row-actions">
-                <button type="button" className="btn-outline btn-icon-sq" aria-label={t.common.edit} onClick={() => edit(a)}><Edit3 size={14} /></button>
-                <button type="button" className="btn-danger-soft btn-icon-sq" aria-label={t.common.delete} onClick={() => remove(a)}><Trash2 size={14} /></button>
-              </div>
-            } />
-          ))}
+          {items.map((a) => {
+            const targetIds = a.schoolClasses?.length ? a.schoolClasses : a.schoolClass ? [a.schoolClass] : [];
+            const targetNames = targetIds.map((id) => classMap.get(id)).filter(Boolean).join("، ");
+            return (
+              <AnnouncementCard key={a._id} item={a} actions={
+                <div className="row-actions" style={{ alignItems: "center" }}>
+                  <span className="badge badge-blue" style={{ fontSize: "0.72rem" }}>
+                    {a.audience === "all" ? t.admin.announcements.audienceAll : targetNames || t.admin.announcements.audienceClass}
+                  </span>
+                  <button type="button" className="btn-outline btn-icon-sq" aria-label={t.common.edit} onClick={() => edit(a)}><Edit3 size={14} /></button>
+                  <button type="button" className="btn-danger-soft btn-icon-sq" aria-label={t.common.delete} onClick={() => remove(a)}><Trash2 size={14} /></button>
+                </div>
+              } />
+            );
+          })}
         </section>
       </div>
     </div>

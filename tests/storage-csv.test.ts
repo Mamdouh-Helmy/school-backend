@@ -21,7 +21,7 @@ describe("storage, safeUrl, and csv helpers", () => {
   });
 
   it("checks upload permissions by role and fine-grained permissions", () => {
-    const base = { id: "1", name: "U", username: "u" };
+    const base = { id: "1", name: "U", username: "u", isSuperAdmin: false };
     assert.equal(canUpload({ ...base, role: "admin", permissions: [] } as AuthUser), true);
     assert.equal(canUpload({ ...base, role: "teacher", permissions: ["media:upload"] } as AuthUser), true);
     assert.equal(canUpload({ ...base, role: "teacher", permissions: ["materials:upload"] } as AuthUser), true);

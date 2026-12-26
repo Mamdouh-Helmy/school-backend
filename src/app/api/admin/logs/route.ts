@@ -51,4 +51,4 @@ export const GET = route(["admin"], async (req) => {
   const items = await resolveLogs(raw);
 
   return ok({ items, total, page, limit, actions: (actions as string[]).sort(), entities: (entities as string[]).sort() });
-});
+}, { superAdmin: true });

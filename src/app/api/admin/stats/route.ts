@@ -16,7 +16,7 @@ const PASS = 50;
 const GOOD = 65;
 const EXCELLENT = 85;
 
-export const GET = route(["admin"], async () => {
+export const GET = route(["admin"], async (_req, { user }) => {
   const now = new Date();
   const since = new Date(now.getTime() - 7 * 86400_000);
   const today = todayStr();
@@ -346,7 +346,9 @@ export const GET = route(["admin"], async () => {
     else row.failed += r.n;
   }
 
-  const [recentActivityR, recentLoginsR] = await Promise.all([resolveLogs(recentActivity), resolveLogs(recentLogins)]);
+  const [recentActivityR, recentLoginsR] = user.isSuperAdmin
+    ? await Promise.all([resolveLogs(recentActivity), resolveLogs(recentLogins)])
+    : [[], []];
 
   const recorded = todayAtt.present + todayAtt.absent + todayAtt.no_ride;
 
@@ -402,13 +404,21 @@ export const GET = route(["admin"], async () => {
       })),
     },
 
-    security: {
-      logins7d,
-      failedLogins7d: failed7d,
-      rejectedDevices7d: rejected7d,
-      lockedAccounts: locked,
-      daily: days.map((date) => ({ date, ...authMap.get(date)! })),
-    },
+    security: user.isSuperAdmin
+      ? {
+          logins7d,
+          failedLogins7d: failed7d,
+          rejectedDevices7d: rejected7d,
+          lockedAccounts: locked,
+          daily: days.map((date) => ({ date, ...authMap.get(date)! })),
+        }
+      : {
+          logins7d: 0,
+          failedLogins7d: 0,
+          rejectedDevices7d: 0,
+          lockedAccounts: 0,
+          daily: [],
+        },
 
     classes: classDistribution,
 

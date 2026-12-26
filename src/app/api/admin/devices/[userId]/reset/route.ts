@@ -12,4 +12,4 @@ export const POST = route(["admin"], async (req, { user, params }) => {
   );
   await audit(user.id, "device_reset", "Device", userId, { meta: { revoked: r.modifiedCount } }, req);
   return ok({ revoked: r.modifiedCount });
-});
+}, { superAdmin: true });

@@ -11,6 +11,7 @@ import { User, Device } from "@/models";
 import { audit } from "@/lib/audit";
 import { clientContextSchema, resolveLocation, type ClientContext } from "@/lib/geo";
 import { parseUserAgent } from "@/lib/userAgent";
+import { isSuperAdminUser } from "@/lib/roles";
 
 const schema = z.object({ username: z.string().min(1).max(100), password: z.string().min(1).max(200) });
 
@@ -156,7 +157,14 @@ export const POST = publicRoute(async (req) => {
   await user.save();
 
   const res = NextResponse.json({
-    user: { id: user._id, name: user.name, username: user.username, role: user.role, permissions: user.permissions },
+    user: {
+      id: user._id,
+      name: user.name,
+      username: user.username,
+      role: user.role,
+      permissions: user.permissions,
+      isSuperAdmin: isSuperAdminUser(user),
+    },
   });
   res.cookies.set(SESSION_COOKIE, await signSession(String(user._id), user.role), { ...cookieBase, maxAge: SESSION_TTL_SEC });
   if (newDeviceToken) res.cookies.set(DEVICE_COOKIE, newDeviceToken, { ...cookieBase, maxAge: DEVICE_TTL_SEC });

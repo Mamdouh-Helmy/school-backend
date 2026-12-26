@@ -193,10 +193,12 @@ function Spark({ values, color }: { values: number[]; color: string }) {
 export function AdminOverview({
   school,
   userName,
+  isSuperAdmin = false,
   onNavigate,
 }: {
   school: PublicSchoolInfo;
   userName: string;
+  isSuperAdmin?: boolean;
   onNavigate: (tab: string) => void;
 }) {
   const { t, lang } = useLanguage();
@@ -374,29 +376,33 @@ export function AdminOverview({
           title: ar ? "الموظفون" : "Staff",
           table: { headers: [ar ? "الدور" : "Role", ar ? "الإجمالي" : "Total", ar ? "النشط" : "Active"], rows: staffRows },
         },
-        {
-          title: ar ? "الأمان والأجهزة" : "Security & devices",
-          kpis: [
-            { label: t.admin.stats.logins7d, value: s.security.logins7d },
-            { label: ar ? "دخول فاشل (7 أيام)" : "Failed sign-ins (7d)", value: s.security.failedLogins7d, tone: s.security.failedLogins7d ? "warn" : undefined },
-            { label: t.admin.stats.rejectedDevices7d, value: s.security.rejectedDevices7d, tone: s.security.rejectedDevices7d ? "bad" : undefined },
-            { label: ar ? "حسابات مقفولة" : "Locked accounts", value: s.security.lockedAccounts, tone: s.security.lockedAccounts ? "bad" : undefined },
-            { label: ar ? "أجهزة مفكوكة" : "Revoked devices", value: s.totals.devicesRevoked },
-            { label: ar ? "ملاحظات (7 أيام)" : "Notes (7d)", value: s.content.notes7d },
-          ],
-        },
-        {
-          title: ar ? "آخر العمليات" : "Recent activity",
-          table: {
-            headers: [t.common.date, ar ? "المنفّذ" : "Actor", ar ? "العملية" : "Action", ar ? "على" : "Target"],
-            rows: s.recentActivity.map((l): Cell[] => [
-              formatDateTime(l.createdAt, lang),
-              l.actor ? `${l.actor.name} (@${l.actor.username ?? ""})` : ar ? "النظام" : "System",
-              { text: actionLabel(l.action, lang), tone: actionTone(l.action) === "rose" ? "bad" : actionTone(l.action) === "green" ? "good" : "info" },
-              [entityLabel(l.entity, lang), logTarget(l)].filter(Boolean).join(" · "),
-            ]),
-          },
-        },
+        ...(isSuperAdmin
+          ? [
+              {
+                title: ar ? "الأمان والأجهزة" : "Security & devices",
+                kpis: [
+                  { label: t.admin.stats.logins7d, value: s.security.logins7d },
+                  { label: ar ? "دخول فاشل (7 أيام)" : "Failed sign-ins (7d)", value: s.security.failedLogins7d, tone: s.security.failedLogins7d ? ("warn" as const) : undefined },
+                  { label: t.admin.stats.rejectedDevices7d, value: s.security.rejectedDevices7d, tone: s.security.rejectedDevices7d ? ("bad" as const) : undefined },
+                  { label: ar ? "حسابات مقفولة" : "Locked accounts", value: s.security.lockedAccounts, tone: s.security.lockedAccounts ? ("bad" as const) : undefined },
+                  { label: ar ? "أجهزة مفكوكة" : "Revoked devices", value: s.totals.devicesRevoked },
+                  { label: ar ? "ملاحظات (7 أيام)" : "Notes (7d)", value: s.content.notes7d },
+                ],
+              },
+              {
+                title: ar ? "آخر العمليات" : "Recent activity",
+                table: {
+                  headers: [t.common.date, ar ? "المنفّذ" : "Actor", ar ? "العملية" : "Action", ar ? "على" : "Target"],
+                  rows: s.recentActivity.map((l): Cell[] => [
+                    formatDateTime(l.createdAt, lang),
+                    l.actor ? `${l.actor.name} (@${l.actor.username ?? ""})` : ar ? "النظام" : "System",
+                    { text: actionLabel(l.action, lang), tone: actionTone(l.action) === "rose" ? "bad" : actionTone(l.action) === "green" ? "good" : "info" },
+                    [entityLabel(l.entity, lang), logTarget(l)].filter(Boolean).join(" · "),
+                  ]),
+                },
+              },
+            ]
+          : []),
       ],
     });
   }
@@ -466,11 +472,11 @@ export function AdminOverview({
   const alerts: Alert[] = [];
   if (s.security.lockedAccounts > 0)
     alerts.push({ key: "lock", tone: "bad", tab: "users", icon: <ShieldAlert size={15} />, text: ar ? `${s.security.lockedAccounts} حساب مقفول` : `${s.security.lockedAccounts} locked account(s)` });
-  if (s.security.rejectedDevices7d > 0)
+  if (isSuperAdmin && s.security.rejectedDevices7d > 0)
     alerts.push({ key: "rej", tone: "bad", tab: "logs", icon: <Smartphone size={15} />, text: ar ? `${s.security.rejectedDevices7d} محاولة دخول من جهاز غير مسموح (7 أيام)` : `${s.security.rejectedDevices7d} rejected device attempt(s) (7d)` });
-  if (s.exams.pendingApproval > 0)
+  if (isSuperAdmin && s.exams.pendingApproval > 0)
     alerts.push({ key: "exam", tone: "warn", tab: "exams", icon: <Award size={15} />, text: ar ? `${s.exams.pendingApproval} امتحان منتظر اعتمادك` : `${s.exams.pendingApproval} exam(s) awaiting approval` });
-  if (s.security.failedLogins7d > 0)
+  if (isSuperAdmin && s.security.failedLogins7d > 0)
     alerts.push({ key: "fail", tone: "warn", tab: "logs", icon: <AlertTriangle size={15} />, text: ar ? `${s.security.failedLogins7d} دخول فاشل (7 أيام)` : `${s.security.failedLogins7d} failed sign-in(s) (7d)` });
   if (s.totals.busesWithoutSupervisor > 0)
     alerts.push({ key: "sup", tone: "warn", tab: "buses", icon: <BusIcon size={15} />, text: ar ? `${s.totals.busesWithoutSupervisor} باص نشط بدون مشرف` : `${s.totals.busesWithoutSupervisor} active bus(es) without a supervisor` });
@@ -478,7 +484,7 @@ export function AdminOverview({
     alerts.push({ key: "abs", tone: "info", tab: "attendance", icon: <UserX size={15} />, text: ar ? `${at.absent} تسجيل غياب النهاردة` : `${at.absent} absence record(s) today` });
   if (s.totals.studentsWithoutBus > 0)
     alerts.push({ key: "nobus", tone: "info", tab: "students", icon: <BusIcon size={15} />, text: ar ? `${s.totals.studentsWithoutBus} طالب بدون باص` : `${s.totals.studentsWithoutBus} student(s) without a bus` });
-  if (s.totals.studentsWithoutDevice > 0)
+  if (isSuperAdmin && s.totals.studentsWithoutDevice > 0)
     alerts.push({ key: "nodev", tone: "info", tab: "devices", icon: <Smartphone size={15} />, text: ar ? `${s.totals.studentsWithoutDevice} طالب لسه ماربطش جهاز` : `${s.totals.studentsWithoutDevice} student(s) with no bound device` });
 
   const kpis = [
@@ -488,17 +494,21 @@ export function AdminOverview({
     { label: ar ? "غياب اليوم" : "Absences today", value: at.absent, sub: ar ? `لم يركبوا: ${at.no_ride}` : `Did not ride: ${at.no_ride}`, icon: <UserX size={20} />, alert: at.absent > 0 },
     { label: ar ? "تغطية التسجيل" : "Recording coverage", value: pctText(coverage), sub: ar ? `${recorded} من ${at.expected} متوقع` : `${recorded} of ${at.expected} expected`, icon: <ClipboardCheck size={20} /> },
     { label: ar ? "متوسط الدرجات" : "Average score", value: s.results.approvedCount ? `${s.results.average}%` : "—", sub: ar ? `نجاح ${pctText(s.results.passRate)} · ${s.results.approvedCount} درجة` : `Pass ${pctText(s.results.passRate)} · ${s.results.approvedCount} scores`, icon: <Award size={20} /> },
-    { label: ar ? "نتائج منتظرة الاعتماد" : "Awaiting approval", value: s.exams.pendingApproval, sub: ar ? `مفتوحة ${s.exams.open} · معتمدة ${s.exams.approved}` : `Open ${s.exams.open} · approved ${s.exams.approved}`, icon: <Award size={20} />, alert: s.exams.pendingApproval > 0 },
-    { label: ar ? "أجهزة مرتبطة" : "Bound devices", value: s.totals.devicesActive, sub: ar ? `بدون جهاز: ${s.totals.studentsWithoutDevice} · مفكوك ${s.totals.devicesRevoked}` : `Unbound: ${s.totals.studentsWithoutDevice} · revoked ${s.totals.devicesRevoked}`, icon: <Smartphone size={20} /> },
-    { label: ar ? "عمليات دخول (7 أيام)" : "Sign-ins (7 days)", value: s.security.logins7d, sub: ar ? `فاشل: ${s.security.failedLogins7d}` : `Failed: ${s.security.failedLogins7d}`, icon: <Activity size={20} />, alert: s.security.failedLogins7d > 0 },
+    ...(isSuperAdmin
+      ? [
+          { label: ar ? "نتائج منتظرة الاعتماد" : "Awaiting approval", value: s.exams.pendingApproval, sub: ar ? `مفتوحة ${s.exams.open} · معتمدة ${s.exams.approved}` : `Open ${s.exams.open} · approved ${s.exams.approved}`, icon: <Award size={20} />, alert: s.exams.pendingApproval > 0 },
+          { label: ar ? "أجهزة مرتبطة" : "Bound devices", value: s.totals.devicesActive, sub: ar ? `بدون جهاز: ${s.totals.studentsWithoutDevice} · مفكوك ${s.totals.devicesRevoked}` : `Unbound: ${s.totals.studentsWithoutDevice} · revoked ${s.totals.devicesRevoked}`, icon: <Smartphone size={20} /> },
+          { label: ar ? "عمليات دخول (7 أيام)" : "Sign-ins (7 days)", value: s.security.logins7d, sub: ar ? `فاشل: ${s.security.failedLogins7d}` : `Failed: ${s.security.failedLogins7d}`, icon: <Activity size={20} />, alert: s.security.failedLogins7d > 0 },
+        ]
+      : []),
   ];
 
   const quick = [
     { id: "students", label: t.admin.students.addStudent, primary: true },
     { id: "academics", label: t.admin.nav.academics },
-    { id: "exams", label: t.admin.nav.exams },
+    ...(isSuperAdmin ? [{ id: "exams", label: t.admin.nav.exams }] : []),
     { id: "reports", label: ar ? "التقارير والنتائج" : "Reports & results" },
-    { id: "devices", label: t.admin.nav.devices },
+    ...(isSuperAdmin ? [{ id: "devices", label: t.admin.nav.devices }] : []),
     { id: "announcements", label: t.admin.announcements.addAnnouncement },
   ];
 
@@ -638,7 +648,7 @@ export function AdminOverview({
         </div>
 
         <div className="panel-card">
-          {head(ar ? "الامتحانات" : "Exams", "exams")}
+          {head(ar ? "الامتحانات" : "Exams", isSuperAdmin ? "exams" : undefined)}
           <KV
             rows={[
               { label: ar ? "مفتوحة" : "Open", value: s.exams.open },
@@ -651,13 +661,23 @@ export function AdminOverview({
               <h3 className="ov-h3">{ar ? "جاهزة للاعتماد" : "Ready for approval"}</h3>
               <div className="ov-list">
                 {s.exams.pendingList.map((e) => (
-                  <button type="button" key={e._id} className="ov-item ov-item--btn" onClick={() => onNavigate("exams")}>
-                    <div style={{ minWidth: 0, textAlign: "start" }}>
-                      <strong>{e.title}</strong>
-                      <small className="ov-sub">{[e.schoolClass, e.subject, e.term].join(" · ")}</small>
+                  isSuperAdmin ? (
+                    <button type="button" key={e._id} className="ov-item ov-item--btn" onClick={() => onNavigate("exams")}>
+                      <div style={{ minWidth: 0, textAlign: "start" }}>
+                        <strong>{e.title}</strong>
+                        <small className="ov-sub">{[e.schoolClass, e.subject, e.term].join(" · ")}</small>
+                      </div>
+                      <span className="badge badge-amber">{ar ? `${e.submitted} درجة` : `${e.submitted} scores`}</span>
+                    </button>
+                  ) : (
+                    <div key={e._id} className="ov-item">
+                      <div style={{ minWidth: 0, textAlign: "start" }}>
+                        <strong>{e.title}</strong>
+                        <small className="ov-sub">{[e.schoolClass, e.subject, e.term].join(" · ")}</small>
+                      </div>
+                      <span className="badge badge-amber">{ar ? `${e.submitted} درجة` : `${e.submitted} scores`}</span>
                     </div>
-                    <span className="badge badge-amber">{ar ? `${e.submitted} درجة` : `${e.submitted} scores`}</span>
-                  </button>
+                  )
                 ))}
               </div>
             </>
@@ -800,33 +820,35 @@ export function AdminOverview({
       </div>
 
       {/* الأمان + الكادر والمحتوى */}
-      <div className="ov-grid-2">
-        <div className="panel-card">
-          {head(ar ? "الأمان والأجهزة" : "Security & devices", "logs", ar ? "السجل" : "Logs")}
-          <div className="ov-spark">
-            <div>
-              <small>{ar ? "عمليات الدخول يوم بيوم" : "Sign-ins per day"}</small>
-              <Spark values={s.security.daily.map((d) => d.logins)} color="#1b5cff" />
+      <div className={isSuperAdmin ? "ov-grid-2" : undefined}>
+        {isSuperAdmin && (
+          <div className="panel-card">
+            {head(ar ? "الأمان والأجهزة" : "Security & devices", "logs", ar ? "السجل" : "Logs")}
+            <div className="ov-spark">
+              <div>
+                <small>{ar ? "عمليات الدخول يوم بيوم" : "Sign-ins per day"}</small>
+                <Spark values={s.security.daily.map((d) => d.logins)} color="#1b5cff" />
+              </div>
+              <div>
+                <small>{ar ? "الدخول الفاشل" : "Failed sign-ins"}</small>
+                <Spark values={s.security.daily.map((d) => d.failed)} color="#e11d48" />
+              </div>
             </div>
-            <div>
-              <small>{ar ? "الدخول الفاشل" : "Failed sign-ins"}</small>
-              <Spark values={s.security.daily.map((d) => d.failed)} color="#e11d48" />
-            </div>
+            <p className="ov-foot" style={{ marginTop: 0 }}>
+              {ar ? `أعلى يوم دخول: ${maxLogin} عملية.` : `Peak day: ${maxLogin} sign-ins.`}
+            </p>
+            <KV
+              rows={[
+                { label: ar ? "أجهزة مرتبطة" : "Active devices", value: s.totals.devicesActive },
+                { label: ar ? "أجهزة مفكوكة" : "Revoked devices", value: s.totals.devicesRevoked },
+                { label: ar ? "طلاب بدون جهاز مرتبط" : "Students without a device", value: s.totals.studentsWithoutDevice, tone: s.totals.studentsWithoutDevice ? "warn" : undefined },
+                { label: ar ? "دخول فاشل (7 أيام)" : "Failed sign-ins (7d)", value: s.security.failedLogins7d, tone: s.security.failedLogins7d ? "bad" : undefined },
+                { label: t.admin.stats.rejectedDevices7d, value: s.security.rejectedDevices7d, tone: s.security.rejectedDevices7d ? "bad" : undefined },
+                { label: ar ? "حسابات مقفولة حالياً" : "Locked accounts now", value: s.security.lockedAccounts, tone: s.security.lockedAccounts ? "bad" : undefined },
+              ]}
+            />
           </div>
-          <p className="ov-foot" style={{ marginTop: 0 }}>
-            {ar ? `أعلى يوم دخول: ${maxLogin} عملية.` : `Peak day: ${maxLogin} sign-ins.`}
-          </p>
-          <KV
-            rows={[
-              { label: ar ? "أجهزة مرتبطة" : "Active devices", value: s.totals.devicesActive },
-              { label: ar ? "أجهزة مفكوكة" : "Revoked devices", value: s.totals.devicesRevoked },
-              { label: ar ? "طلاب بدون جهاز مرتبط" : "Students without a device", value: s.totals.studentsWithoutDevice, tone: s.totals.studentsWithoutDevice ? "warn" : undefined },
-              { label: ar ? "دخول فاشل (7 أيام)" : "Failed sign-ins (7d)", value: s.security.failedLogins7d, tone: s.security.failedLogins7d ? "bad" : undefined },
-              { label: t.admin.stats.rejectedDevices7d, value: s.security.rejectedDevices7d, tone: s.security.rejectedDevices7d ? "bad" : undefined },
-              { label: ar ? "حسابات مقفولة حالياً" : "Locked accounts now", value: s.security.lockedAccounts, tone: s.security.lockedAccounts ? "bad" : undefined },
-            ]}
-          />
-        </div>
+        )}
 
         <div className="panel-card">
           {head(ar ? "الكادر والمحتوى" : "Staff & content", "users", t.admin.nav.users)}
@@ -846,7 +868,8 @@ export function AdminOverview({
         </div>
       </div>
 
-      {/* آخر الدخول + آخر العمليات */}
+      {/* آخر الدخول + آخر العمليات (للمديرين المخصصين فقط) */}
+      {isSuperAdmin && (
       <div className="ov-grid-2">
         <div className="panel-card">
           {head(ar ? "آخر عمليات الدخول" : "Recent sign-ins", "logs")}
@@ -883,6 +906,7 @@ export function AdminOverview({
           </div>
         </div>
       </div>
+      )}
 
       <div className="panel-card">
         <h2 className="panel-title" style={{ marginBottom: "1rem" }}>{ar ? "اختصارات سريعة" : "Quick actions"}</h2>

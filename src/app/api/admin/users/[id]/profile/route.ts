@@ -37,7 +37,7 @@ function week(title: string, rows: any[], extra: (t: any) => string): Section {
   return { title, kind: "week", days };
 }
 
-export const GET = route(["admin"], async (_req, { params }) => {
+export const GET = route(["admin"], async (_req, { user, params }) => {
   const id = paramId(params);
   const u: any = await User.findById(id).lean();
   if (!u) throw new HttpError(404, "المستخدم مش موجود");
@@ -118,7 +118,7 @@ export const GET = route(["admin"], async (_req, { params }) => {
     const exams: any[] = await Exam.find({ createdBy: id }).populate("schoolClass subject").sort({ date: -1 }).limit(30).lean();
     stats.push({ label: "امتحانات", value: String(exams.length) });
     sections.push(list("امتحانات أضافها", exams.map((e) => item(`${e.title} · ${e.subject?.name ?? ""}`, `${cls(e.schoolClass)} · ${day(e.date)}`))));
-  } else {
+  } else if (user.isSuperAdmin) {
     const logs: any[] = await ActivityLog.find({ actor: id }).sort({ createdAt: -1 }).limit(15).lean();
     sections.push(list("آخر العمليات", logs.map((l) => item(l.action, day(l.createdAt)))));
   }

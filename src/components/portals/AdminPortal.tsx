@@ -28,19 +28,12 @@ import { AdminMediaSection } from "./admin/AdminMediaSection";
 import { AdminSettingsSection } from "./admin/AdminContentSection";
 import { AdminHomeworkSection } from "./admin/AdminHomeworkSection";
 
+const RESTRICTED_ADMIN_TABS = new Set(["exams", "devices", "logs", "settings"]);
+
 export function AdminPortal({ school }: { school: PublicSchoolInfo }) {
   const { t, lang } = useLanguage();
   const [activeTab, setActiveTab] = useState("overview");
   const ar = lang === "ar";
-
-  function goTo(tab: string) {
-    if (tab !== activeTab) {
-      const label = navItems.find((i) => i.id === tab)?.label;
-      pulseLoading("fetch", label ? (ar ? `جاري فتح ${label}...` : `Opening ${label}...`) : undefined);
-    }
-    setActiveTab(tab);
-    window.scrollTo({ top: 0 });
-  }
 
   const navItems: PortalNavItem[] = [
     { id: "overview", label: t.admin.nav.overview, icon: <LayoutDashboard size={18} /> },
@@ -60,33 +53,56 @@ export function AdminPortal({ school }: { school: PublicSchoolInfo }) {
     { id: "settings", label: t.admin.nav.settings, icon: <Settings size={18} /> },
   ];
 
+  function goTo(tab: string) {
+    if (tab !== activeTab) {
+      const label = navItems.find((i) => i.id === tab)?.label;
+      pulseLoading("fetch", label ? (ar ? `جاري فتح ${label}...` : `Opening ${label}...`) : undefined);
+    }
+    setActiveTab(tab);
+    window.scrollTo({ top: 0 });
+  }
+
   return (
     <PortalShell
       allowedRoles={["admin"]}
       school={school}
-      navItems={navItems}
+      navItems={(user) => (user.isSuperAdmin ? navItems : navItems.filter((i) => !RESTRICTED_ADMIN_TABS.has(i.id)))}
       activeTab={activeTab}
       onTabChange={setActiveTab}
     >
-      {(user) => (
-        <div>
-          {activeTab === "overview" && <AdminOverview school={school} userName={user.name} onNavigate={goTo} />}
-          {activeTab === "students" && <AdminStudentsSection />}
-          {activeTab === "users" && <AdminUsersSection currentUserId={user.id} />}
-          {activeTab === "academics" && <AdminAcademicsSection />}
-          {activeTab === "homework" && <AdminHomeworkSection />}
-          {activeTab === "buses" && <AdminBusesSection />}
-          {activeTab === "attendance" && <AdminAttendanceSection />}
-          {activeTab === "exams" && <AdminExamsSection school={school} />}
-          {activeTab === "reports" && <AdminReportsSection school={school} />}
-          {activeTab === "notes" && <AdminNotesSection />}
-          {activeTab === "announcements" && <AdminAnnouncementsSection />}
-          {activeTab === "media" && <AdminMediaSection />}
-          {activeTab === "devices" && <AdminDevicesSection />}
-          {activeTab === "logs" && <AdminLogsSection />}
-          {activeTab === "settings" && <AdminSettingsSection />}
-        </div>
-      )}
+      {(user) => {
+        const isSuperAdmin = !!user.isSuperAdmin;
+        const tab = !isSuperAdmin && RESTRICTED_ADMIN_TABS.has(activeTab) ? "overview" : activeTab;
+        return (
+          <div>
+            {tab === "overview" && (
+              <AdminOverview
+                school={school}
+                userName={user.name}
+                isSuperAdmin={isSuperAdmin}
+                onNavigate={(target) => {
+                  if (!isSuperAdmin && RESTRICTED_ADMIN_TABS.has(target)) return;
+                  goTo(target);
+                }}
+              />
+            )}
+            {tab === "students" && <AdminStudentsSection />}
+            {tab === "users" && <AdminUsersSection currentUserId={user.id} currentUserIsSuperAdmin={isSuperAdmin} />}
+            {tab === "academics" && <AdminAcademicsSection />}
+            {tab === "homework" && <AdminHomeworkSection />}
+            {tab === "buses" && <AdminBusesSection />}
+            {tab === "attendance" && <AdminAttendanceSection />}
+            {tab === "exams" && isSuperAdmin && <AdminExamsSection school={school} />}
+            {tab === "reports" && <AdminReportsSection school={school} />}
+            {tab === "notes" && <AdminNotesSection />}
+            {tab === "announcements" && <AdminAnnouncementsSection />}
+            {tab === "media" && <AdminMediaSection />}
+            {tab === "devices" && isSuperAdmin && <AdminDevicesSection />}
+            {tab === "logs" && isSuperAdmin && <AdminLogsSection />}
+            {tab === "settings" && isSuperAdmin && <AdminSettingsSection />}
+          </div>
+        );
+      }}
     </PortalShell>
   );
 }

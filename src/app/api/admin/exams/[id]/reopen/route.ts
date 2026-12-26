@@ -13,4 +13,4 @@ export const POST = route(["admin"], async (req, { user, params }) => {
   await exam.save();
   await audit(user.id, "exam_reopened", "Exam", exam._id, undefined, req);
   return ok({ exam });
-});
+}, { superAdmin: true });

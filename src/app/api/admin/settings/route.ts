@@ -24,7 +24,7 @@ export const GET = route(["admin"], async () => {
     // القيم الافتراضية أولاً، وأي حاجة محفوظة فعلاً في الداتابيز تغطي عليها
     settings: { _id: "default", ...DEFAULT_SCHOOL, ...(settings ?? {}) },
   });
-});
+}, { superAdmin: true });
 
 export const PATCH = route(["admin"], async (req, { user }) => {
   const data = await body(req, schema);
@@ -44,4 +44,4 @@ export const PATCH = route(["admin"], async (req, { user }) => {
 
   await audit(user.id, "settings_updated", "SchoolSettings", "default", { after: data }, req);
   return ok({ settings });
-});
+}, { superAdmin: true });

@@ -72,13 +72,16 @@ export const Announcement = defineModel(
       body: String,
       audience: { type: String, enum: ["all", "class"], default: "all" },
       schoolClass: ref("SchoolClass"),
+      schoolClasses: [ref("SchoolClass")],
       attachments: [{ title: String, url: String }],
       publishAt: { type: Date, default: Date.now, index: true },
       releaseNotified: { type: Boolean, default: false },
       createdBy: ref("User", { required: true }),
     },
     { timestamps: true }
-  ).index({ audience: 1, schoolClass: 1, publishAt: -1 })
+  )
+    .index({ audience: 1, schoolClass: 1, publishAt: -1 })
+    .index({ audience: 1, schoolClasses: 1, publishAt: -1 })
 );
 
 export const Notification = defineModel(

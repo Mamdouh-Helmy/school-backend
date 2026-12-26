@@ -7,6 +7,7 @@ import {
 } from "@/models";
 import { audit } from "@/lib/audit";
 import { tokenize } from "@/lib/search";
+import { isSuperAdminUser } from "@/lib/roles";
 
 const schema = z.object({
   name: z.string().min(2).max(120).optional(),
@@ -18,6 +19,12 @@ export const PATCH = route(["admin"], async (req, { user, params }) => {
   const data = await body(req, schema);
   const id = paramId(params);
   if (id === user.id && data.status === "suspended") throw new HttpError(400, "مينفعش توقف حسابك");
+
+  const existing = await User.findById(id).lean();
+  if (!existing) throw new HttpError(404, "المستخدم مش موجود");
+  if (isSuperAdminUser(existing) && !user.isSuperAdmin) {
+    throw new HttpError(403, "مش مسموح بتعديل حساب مدير مخصص", "SUPER_ADMIN_PROTECTED");
+  }
 
   const updated = await User.findByIdAndUpdate(
     id,
@@ -36,6 +43,10 @@ export const DELETE = route(["admin"], async (req, { user, params }) => {
 
   const target = await User.findById(id).lean();
   if (!target) throw new HttpError(404, "المستخدم مش موجود");
+
+  if (isSuperAdminUser(target)) {
+    throw new HttpError(403, "مينفعش تمسح حساب مدير مخصص", "SUPER_ADMIN_PROTECTED");
+  }
 
   // الطلاب بيتمسحوا من قسم الطلاب (عشان بيانات الطالب + QR + الجهاز تتمسح مع بعض)
   if (target.role === "student") {

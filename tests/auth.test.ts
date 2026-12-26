@@ -10,6 +10,7 @@ import {
   hashToken,
   generatePassword,
 } from "../src/lib/auth";
+import { isSuperAdminUser, isSuperAdminUsername } from "../src/lib/roles";
 
 describe("auth utilities", () => {
   before(() => {
@@ -44,5 +45,18 @@ describe("auth utilities", () => {
     const pwd = generatePassword(12);
     assert.equal(pwd.length, 12);
     assert.match(pwd, /^[a-zA-Z0-9]+$/);
+  });
+
+  it("recognizes only designated super admin accounts", () => {
+    for (const u of ["mamdouh", "khalid", "wessam", " Mamdouh "]) {
+      assert.equal(isSuperAdminUsername(u), true);
+    }
+    for (const u of ["admin", "nadia.admin", "khaled", "wisam", "", null, undefined]) {
+      assert.equal(isSuperAdminUsername(u), false);
+    }
+    assert.equal(isSuperAdminUser({ role: "admin", username: "mamdouh", superAdmin: true }), true);
+    assert.equal(isSuperAdminUser({ role: "admin", username: "mamdouh", superAdmin: false }), false);
+    assert.equal(isSuperAdminUser({ role: "teacher", username: "mamdouh", superAdmin: true }), false);
+    assert.equal(isSuperAdminUser({ role: "admin", username: "nadia.admin", superAdmin: true }), false);
   });
 });

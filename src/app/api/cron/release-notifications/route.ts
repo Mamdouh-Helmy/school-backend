@@ -53,9 +53,14 @@ async function run(req: NextRequest) {
     ).lean();
     if (!claimed) continue;
 
+    const targetClasses = Array.isArray(claimed.schoolClasses) && claimed.schoolClasses.length
+      ? claimed.schoolClasses
+      : claimed.schoolClass
+        ? [claimed.schoolClass]
+        : [];
     const filter =
-      claimed.audience === "class" && claimed.schoolClass
-        ? { schoolClass: claimed.schoolClass, status: "active" }
+      claimed.audience === "class" && targetClasses.length > 0
+        ? { schoolClass: { $in: targetClasses }, status: "active" }
         : { status: "active" };
     const students = await Student.find(filter).select("user").lean();
     await notifyUsers(students.map((s) => s.user), {

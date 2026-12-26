@@ -50,4 +50,4 @@ export const GET = route(["admin"], async (req) => {
   }));
 
   return ok({ items, total, page, limit, summary: { active, revoked, total: active + revoked } });
-});
+}, { superAdmin: true });

@@ -29,7 +29,7 @@ export const DELETE = route(["admin"], async (req, { user, params }) => {
     Student.countDocuments({ schoolClass: id }),
     Exam.countDocuments({ schoolClass: id }),
     Homework.countDocuments({ schoolClass: id }),
-    Announcement.countDocuments({ schoolClass: id }),
+    Announcement.countDocuments({ $or: [{ schoolClass: id }, { schoolClasses: id }] }),
   ]);
   if (students) throw new HttpError(409, `فيه ${students} طالب في الفصل ده. انقلهم لفصل تاني الأول.`, "HAS_STUDENTS");
   if (exams || homework || announcements) {

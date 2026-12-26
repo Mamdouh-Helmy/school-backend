@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z, ZodError } from "zod";
 import { connectDB } from "./db";
 import { SESSION_COOKIE, DEVICE_COOKIE, verifySession, hashToken } from "./auth";
-import type { Role } from "./roles";
+import { isSuperAdminUser, type Role } from "./roles";
 import { User, Device } from "@/models/people";
 
 export class HttpError extends Error {
@@ -18,6 +18,11 @@ export interface AuthUser {
   name: string;
   username: string;
   permissions: string[];
+  isSuperAdmin: boolean;
+}
+
+export interface RouteOptions {
+  superAdmin?: boolean;
 }
 
 export type Params = Record<string, string>;
@@ -178,15 +183,19 @@ async function authenticate(req: NextRequest, roles: readonly Role[] | "any"): P
     name: u.name,
     username: u.username,
     permissions: u.permissions ?? [],
+    isSuperAdmin: isSuperAdminUser(u),
   };
 }
 
-export function route(roles: readonly Role[] | "any", handler: AuthedHandler) {
+export function route(roles: readonly Role[] | "any", handler: AuthedHandler, options?: RouteOptions) {
   return async (req: NextRequest, routeCtx: RouteContextArg) => {
     try {
       checkOrigin(req);
       await connectDB();
       const user = await authenticate(req, roles);
+      if (options?.superAdmin && !user.isSuperAdmin) {
+        throw new HttpError(403, "الصفحة دي متاحة للمديرين المخصصين فقط", "SUPER_ADMIN_ONLY");
+      }
       const params = routeCtx?.params ? await routeCtx.params : {};
       return await handler(req, { user, params });
     } catch (e) {

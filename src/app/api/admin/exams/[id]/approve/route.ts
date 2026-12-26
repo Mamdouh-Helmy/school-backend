@@ -52,4 +52,4 @@ export const POST = route(["admin"], async (req, { user, params }) => {
 
   await audit(user.id, "exam_approved", "Exam", exam._id, { after: { releaseAt: effectiveReleaseAt } }, req);
   return ok({ exam: approvedExam });
-});
+}, { superAdmin: true });

@@ -10,6 +10,7 @@ const schema = z.object({
   body: z.string().max(10000).optional(),
   audience: z.enum(["all", "class"]).optional(),
   schoolClass: oid.nullable().optional(),
+  schoolClasses: z.array(oid).max(100).optional(),
   attachments: z.array(z.object({ title: z.string(), url: safeUrl })).max(10).optional(),
   publishAt: z.coerce.date().optional(),
 });
@@ -21,14 +22,45 @@ export const PATCH = route(["admin"], async (req, { user, params }) => {
   if (!before) throw new HttpError(404, "الإعلان مش موجود");
 
   const nextAudience = data.audience ?? before.audience;
-  const nextClass = data.schoolClass !== undefined ? data.schoolClass : before.schoolClass;
+  const setFields: Record<string, unknown> = { ...data };
+  const unsetFields: Record<string, 1> = {};
+
   if (nextAudience === "class") {
-    if (!nextClass || !(await SchoolClass.exists({ _id: nextClass }))) {
-      throw new HttpError(400, "لازم تحدد فصل صحيح");
+    let nextClasses: string[];
+    if (data.schoolClasses !== undefined || data.schoolClass !== undefined) {
+      nextClasses = Array.from(
+        new Set([...(data.schoolClasses ?? []), ...(data.schoolClass ? [data.schoolClass] : [])])
+      );
+    } else {
+      const legacy = before.schoolClass ? [String(before.schoolClass)] : [];
+      const arr = Array.isArray(before.schoolClasses) ? before.schoolClasses.map(String) : [];
+      nextClasses = arr.length ? arr : legacy;
     }
+
+    if (nextClasses.length === 0) {
+      throw new HttpError(400, "لازم تحدد فصل واحد على الأقل");
+    }
+    const foundCount = await SchoolClass.countDocuments({ _id: { $in: nextClasses } });
+    if (foundCount !== nextClasses.length) {
+      throw new HttpError(400, "لازم تحدد فصول صحيحة");
+    }
+    setFields.schoolClasses = nextClasses;
+    if (nextClasses.length === 1) {
+      setFields.schoolClass = nextClasses[0];
+    } else {
+      delete setFields.schoolClass;
+      unsetFields.schoolClass = 1;
+    }
+  } else {
+    setFields.schoolClasses = [];
+    delete setFields.schoolClass;
+    unsetFields.schoolClass = 1;
   }
 
-  const a = await Announcement.findByIdAndUpdate(id, data, { returnDocument: "after" }).lean();
+  const updateOp: Record<string, unknown> = { $set: setFields };
+  if (Object.keys(unsetFields).length) updateOp.$unset = unsetFields;
+
+  const a = await Announcement.findByIdAndUpdate(id, updateOp, { returnDocument: "after" }).lean();
   const prevValues = Object.fromEntries(
     Object.keys(data).map((k) => [k, (before as Record<string, unknown>)[k]])
   );

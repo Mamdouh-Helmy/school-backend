@@ -12,6 +12,7 @@ const userSchema = makeSchema(
     // نسخة مشفّرة (AES-256-GCM) من الباسورد، للعرض للأدمن فقط. اللوجين بيعتمد على passwordHash.
     passwordEnc: { type: String, select: false },
     role: { type: String, enum: ROLES, required: true, index: true },
+    superAdmin: { type: Boolean, default: false },
     status: { type: String, enum: ["active", "suspended"], default: "active" },
     // fine-grained extras, e.g. "media:upload", "materials:upload"
     permissions: { type: [String], default: [] },

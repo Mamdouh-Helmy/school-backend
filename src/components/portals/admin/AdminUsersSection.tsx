@@ -10,6 +10,7 @@ import { Select } from "@/components/shared/Select";
 import { Check, SearchField, TextField } from "@/components/shared/Fields";
 import { NotebookLoader } from "@/components/shared/NotebookLoader";
 import { pulseLoading } from "@/lib/loadingBus";
+import { isSuperAdminUser } from "@/lib/roles";
 import { ProfileModal } from "./ProfileModal";
 
 interface User {
@@ -17,6 +18,7 @@ interface User {
   username: string;
   name: string;
   role: "admin" | "teacher" | "controller" | "bus_supervisor" | "student";
+  superAdmin?: boolean;
   status: "active" | "suspended";
   permissions: string[];
 }
@@ -76,7 +78,13 @@ function Highlight({ text, term }: { text: string; term: string }) {
   );
 }
 
-export function AdminUsersSection({ currentUserId }: { currentUserId?: string }) {
+export function AdminUsersSection({
+  currentUserId,
+  currentUserIsSuperAdmin = false,
+}: {
+  currentUserId?: string;
+  currentUserIsSuperAdmin?: boolean;
+}) {
   const { lang, t } = useLanguage();
   const ar = lang === "ar";
   const L = (a: string, e: string) => (ar ? a : e);
@@ -360,33 +368,44 @@ export function AdminUsersSection({ currentUserId }: { currentUserId?: string })
               <NotebookLoader variant="inline" label={L("جاري تحديث قائمة المستخدمين...", "Updating users list...")} />
             )}
             <ul className={`sx-list ${loading ? "is-loading" : ""}`} aria-busy={loading}>
-              {users.map((u) => (
+              {users.map((u) => {
+                const isTargetSuper = isSuperAdminUser(u);
+                const canManageTarget = !isTargetSuper || currentUserIsSuperAdmin;
+                return (
                 <li key={u._id} className="sx-row" style={{ "--c": ROLE_HUES[u.role] } as React.CSSProperties}>
                   <span className="sx-av" aria-hidden="true">{Array.from(u.name)[0]}</span>
                   <div>
                     <button type="button" className="sx-name" onClick={() => setProfileId(u._id)}>
                       <Highlight text={u.name} term={term} />
                     </button>
-                    <div className="sx-sub"><span className="code-chip">@{u.username}</span></div>
+                    <div className="sx-sub">
+                      <span className="code-chip">@{u.username}</span>
+                      {isTargetSuper && <span className="badge badge-amber">{L("مدير مخصص", "Super Admin")}</span>}
+                    </div>
                   </div>
                   <div className="sx-info"><span className="badge badge-blue">{t.common.roleLabels[u.role] ?? u.role}</span></div>
                   <span className={`badge ${u.status === "active" ? "badge-green" : "badge-rose"}`}>{t.common[u.status]}</span>
                   <div className="sx-actions">
-                    <button type="button" className="btn-outline" title={t.common.edit} aria-label={t.common.edit} onClick={() => openForm(u)}>
-                      <Edit3 size={15} />
-                    </button>
-                    <button type="button" className="btn-outline" title={L("بيانات الدخول", "Login details")} aria-label={L("بيانات الدخول", "Login details")} onClick={() => openReset(u)}>
-                      <KeyRound size={15} />
-                    </button>
-                    {/* الطلاب بيتمسحوا من قسم الطلاب، ومينفعش الأدمن يمسح نفسه */}
-                    {u.role !== "student" && u._id !== currentUserId && (
+                    {canManageTarget && (
+                      <>
+                        <button type="button" className="btn-outline" title={t.common.edit} aria-label={t.common.edit} onClick={() => openForm(u)}>
+                          <Edit3 size={15} />
+                        </button>
+                        <button type="button" className="btn-outline" title={L("بيانات الدخول", "Login details")} aria-label={L("بيانات الدخول", "Login details")} onClick={() => openReset(u)}>
+                          <KeyRound size={15} />
+                        </button>
+                      </>
+                    )}
+                    {/* الطلاب بيتمسحوا من قسم الطلاب، ومينفعش الأدمن يمسح نفسه أو مدير مخصص */}
+                    {u.role !== "student" && u._id !== currentUserId && !isTargetSuper && (
                       <button type="button" className="btn-danger-soft" title={t.common.delete} aria-label={t.common.delete} onClick={() => handleDelete(u)}>
                         <Trash2 size={15} />
                       </button>
                     )}
                   </div>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           </>
         )}

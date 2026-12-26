@@ -46,7 +46,7 @@ interface NotificationItem {
 interface PortalShellProps {
   allowedRoles: Role[];
   school: PublicSchoolInfo;
-  navItems: PortalNavItem[];
+  navItems: PortalNavItem[] | ((user: AuthSessionUser) => PortalNavItem[]);
   activeTab: string;
   onTabChange: (id: string) => void;
   children: (user: AuthSessionUser) => ReactNode;
@@ -310,7 +310,8 @@ export function PortalShell({ allowedRoles, school, navItems, activeTab, onTabCh
     );
   }
 
-  const activeNavLabel = navItems.find((item) => item.id === activeTab)?.label ?? "";
+  const resolvedNavItems = typeof navItems === "function" ? navItems(user) : navItems;
+  const activeNavLabel = resolvedNavItems.find((item) => item.id === activeTab)?.label ?? "";
 
   return (
     <div className="portal-layout nx-shell" dir={dir}>
@@ -333,11 +334,11 @@ export function PortalShell({ allowedRoles, school, navItems, activeTab, onTabCh
         </div>
 
         <SidebarNav
-          items={navItems}
+          items={resolvedNavItems}
           activeTab={activeTab}
           onSelect={(id) => {
             if (id !== activeTab) {
-              const targetLabel = navItems.find((item) => item.id === id)?.label;
+              const targetLabel = resolvedNavItems.find((item) => item.id === id)?.label;
               pulseLoading("fetch", targetLabel ? (ar ? `جاري فتح ${targetLabel}...` : `Opening ${targetLabel}...`) : undefined);
             }
             onTabChange(id);

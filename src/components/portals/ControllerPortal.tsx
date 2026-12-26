@@ -19,7 +19,7 @@ import { openReportWindow, renderReport, type Cell } from "@/lib/printReport";
 import { PortalShell, type PortalNavItem } from "@/components/shared/PortalShell";
 import { AnnouncementsView } from "@/components/shared/AnnouncementsView";
 import { Select } from "@/components/shared/Select";
-import { DateField, NumberField, SearchField, TextField } from "@/components/shared/Fields";
+import { Check, DateField, NumberField, SearchField, TextField } from "@/components/shared/Fields";
 
 interface ClassOption {
   _id: string;
@@ -80,7 +80,8 @@ export function ControllerPortal({ school }: { school: PublicSchoolInfo }) {
   const [editingExam, setEditingExam] = useState<ExamItem | null>(null);
   const [examTitle, setExamTitle] = useState("");
   const [examSubject, setExamSubject] = useState("");
-  const [examClass, setExamClass] = useState("");
+  const [examTargetMode, setExamTargetMode] = useState<"classes" | "all">("classes");
+  const [examClasses, setExamClasses] = useState<string[]>([]);
   const [examTerm, setExamTerm] = useState("Term 1");
   const [examDate, setExamDate] = useState("");
   const [examMaxScore, setExamMaxScore] = useState("100");
@@ -133,7 +134,11 @@ export function ControllerPortal({ school }: { school: PublicSchoolInfo }) {
 
       // قيم افتراضية من غير ما تبقى dependencies (عشان ما يحصلش إعادة تحميل مع كل اختيار)
       if (clsItems[0]) {
-        setExamClass((p) => (clsItems.some((c) => c._id === p) ? p : clsItems[0]._id));
+        const validIds = new Set(clsItems.map((c) => c._id));
+        setExamClasses((p) => {
+          const kept = p.filter((id) => validIds.has(id));
+          return kept.length > 0 ? kept : [clsItems[0]._id];
+        });
         setSummaryClass((p) => (clsItems.some((c) => c._id === p) ? p : clsItems[0]._id));
       }
       if (subjItems[0]) setExamSubject((p) => (subjItems.some((s) => s._id === p) ? p : subjItems[0]._id));
@@ -190,6 +195,10 @@ export function ControllerPortal({ school }: { school: PublicSchoolInfo }) {
     setExamTitle("");
   }
 
+  function toggleExamClass(id: string) {
+    setExamClasses((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+
   async function handleExamSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
@@ -199,6 +208,10 @@ export function ControllerPortal({ school }: { school: PublicSchoolInfo }) {
       setError(ar ? "الدرجة النهائية لازم تكون رقم أكبر من صفر" : "Max score must be a positive number");
       return;
     }
+    if (!editingExam && examTargetMode === "classes" && examClasses.length === 0) {
+      setError(ar ? "اختار فصل واحد على الأقل" : "Select at least one class");
+      return;
+    }
     try {
       if (editingExam) {
         await apiFetch(`/api/controller/exams/${editingExam._id}`, {
@@ -206,21 +219,29 @@ export function ControllerPortal({ school }: { school: PublicSchoolInfo }) {
           body: JSON.stringify({ title: examTitle, date: examDate, maxScore }),
         });
         setEditingExam(null);
+        setSuccess(t.common.successSaved);
       } else {
-        await apiFetch("/api/controller/exams", {
+        const res = await apiFetch<{ count?: number }>("/api/controller/exams", {
           method: "POST",
           body: JSON.stringify({
             title: examTitle,
             subject: examSubject,
-            schoolClass: examClass,
+            ...(examTargetMode === "all" ? { allClasses: true } : { schoolClasses: examClasses }),
             term: examTerm,
             date: examDate,
             maxScore,
           }),
         });
+        const cnt = res.count ?? 1;
+        setSuccess(
+          cnt > 1
+            ? ar
+              ? `تم إنشاء الامتحان لـ ${cnt} فصول بنجاح`
+              : `Exam created for ${cnt} classes`
+            : t.common.successSaved
+        );
       }
       setExamTitle("");
-      setSuccess(t.common.successSaved);
       await loadMetaAndExams();
     } catch (err) {
       fail(err);
@@ -504,14 +525,6 @@ export function ControllerPortal({ school }: { school: PublicSchoolInfo }) {
                     {!editingExam && (
                       <>
                         <div className="form-field">
-                          <label className="form-label">{t.controller.class}</label>
-                          <Select className="form-select" required value={examClass} onChange={(e) => setExamClass(e.target.value)}>
-                            {classes.map((c) => (
-                              <option key={c._id} value={c._id}>{c.grade} · {c.name}</option>
-                            ))}
-                          </Select>
-                        </div>
-                        <div className="form-field">
                           <label className="form-label">{t.controller.subject}</label>
                           <Select className="form-select" required value={examSubject} onChange={(e) => setExamSubject(e.target.value)}>
                             {subjects.map((s) => (
@@ -522,6 +535,17 @@ export function ControllerPortal({ school }: { school: PublicSchoolInfo }) {
                         <div className="form-field">
                           <label className="form-label" htmlFor="ex-term">{t.controller.term}</label>
                           <TextField id="ex-term" required value={examTerm} onChange={(e) => setExamTerm(e.target.value)} />
+                        </div>
+                        <div className="form-field">
+                          <label className="form-label">{ar ? "نطاق الفصول" : "Target classes"}</label>
+                          <Select
+                            className="form-select"
+                            value={examTargetMode}
+                            onChange={(e) => setExamTargetMode(e.target.value as "classes" | "all")}
+                          >
+                            <option value="classes">{ar ? "فصل أو فصول محددة" : "Specific class(es)"}</option>
+                            <option value="all">{ar ? `كل الفصول (${classes.length})` : `All classes (${classes.length})`}</option>
+                          </Select>
                         </div>
                       </>
                     )}
@@ -534,6 +558,53 @@ export function ControllerPortal({ school }: { school: PublicSchoolInfo }) {
                       <label className="form-label" htmlFor="ex-max">{t.controller.maxScore}</label>
                       <NumberField id="ex-max" required min={1} style={{ maxWidth: "none" }} value={examMaxScore} onChange={(e) => setExamMaxScore(e.target.value)} />
                     </div>
+
+                    {!editingExam && examTargetMode === "classes" && (
+                      <div className="form-field" style={{ gridColumn: "1 / -1" }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem", marginBottom: "0.45rem" }}>
+                          <label className="form-label" style={{ margin: 0 }}>
+                            {t.controller.class} ({examClasses.length})
+                          </label>
+                          {classes.length > 0 && (
+                            <button
+                              type="button"
+                              className="btn-outline"
+                              style={{ padding: "0.2rem 0.6rem", fontSize: "0.75rem" }}
+                              onClick={() =>
+                                setExamClasses(examClasses.length === classes.length ? [] : classes.map((c) => c._id))
+                              }
+                            >
+                              {examClasses.length === classes.length
+                                ? ar ? "إلغاء الكل" : "Clear all"
+                                : ar ? "تحديد الكل" : "Select all"}
+                            </button>
+                          )}
+                        </div>
+                        <div
+                          style={{
+                            display: "grid",
+                            gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))",
+                            gap: "0.45rem",
+                            maxHeight: 170,
+                            overflowY: "auto",
+                            padding: "0.65rem",
+                            border: "1.5px solid var(--line)",
+                            borderRadius: 12,
+                            background: "var(--paper-soft)",
+                          }}
+                        >
+                          {classes.map((c) => (
+                            <Check
+                              key={c._id}
+                              checked={examClasses.includes(c._id)}
+                              onChange={() => toggleExamClass(c._id)}
+                            >
+                              {c.grade} · {c.name}
+                            </Check>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div className="form-actions">

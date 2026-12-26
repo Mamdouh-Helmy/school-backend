@@ -1,12 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // app/api/admin/users/route.ts
 import { z } from "zod";
-import { route, body, query, ok, pagination } from "@/lib/route";
+import { route, body, query, ok, pagination, HttpError } from "@/lib/route";
 import { User } from "@/models";
 import { hashPassword, generatePassword } from "@/lib/auth";
 import { encryptSecret } from "@/lib/vault";
 import { audit } from "@/lib/audit";
 import { rank, tokenize } from "@/lib/search";
+import { isSuperAdminUsername } from "@/lib/roles";
 
 const createSchema = z.object({
   username: z.string().min(3).max(50).regex(/^[a-zA-Z0-9._-]+$/),
@@ -17,6 +18,9 @@ const createSchema = z.object({
 
 export const POST = route(["admin"], async (req, { user }) => {
   const data = await body(req, createSchema);
+  if (isSuperAdminUsername(data.username)) {
+    throw new HttpError(403, "اسم المستخدم ده محجوز للمديرين المخصصين فقط", "RESERVED_USERNAME");
+  }
   const password = generatePassword();
   const created = await User.create({
     ...data,

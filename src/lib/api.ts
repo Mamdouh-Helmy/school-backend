@@ -26,6 +26,7 @@ export interface AuthSessionUser {
   username: string;
   role: Role;
   permissions: string[];
+  isSuperAdmin?: boolean;
 }
 
 export type SessionUser = AuthSessionUser;
