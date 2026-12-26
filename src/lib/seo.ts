@@ -1,11 +1,11 @@
 export const SITE = {
   url: "https://resala.tech",
-  name: "مدارس رسالة",
+  name: "مدرسة رسالة",
   nameEn: "Resala National and International Schools",
-  otherNames: ["مدرسة رسالة", "مدرسة رسالة للغات", "Resala Schools", "Resala Language School"],
-  title: "مدارس رسالة بالبيطاش، الإسكندرية | Resala National and International Schools",
+  otherNames: ["مدرسة رسالة للغات", "Resala Schools", "Resala Language School"],
+  title: "مدرسة رسالة بالبيطاش، الإسكندرية | Resala National and International Schools",
   description:
-    "مدارس رسالة (ناشونال وإنترناشونال) في البيطاش بالعجمي، الإسكندرية. بوابة أولياء الأمور لمتابعة الباص والملاحظات والواجبات والنتائج.",
+    "مدرسة رسالة (ناشونال وإنترناشونال) في البيطاش بالعجمي، الإسكندرية. بوابة أولياء الأمور لمتابعة الباص والملاحظات والواجبات والنتائج.",
   phones: ["+201000355323", "+2033089777"],
   email: "resalaschool2022@gmail.com",
   address: {

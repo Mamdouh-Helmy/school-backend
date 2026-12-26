@@ -1987,15 +1987,8 @@ html[dir="rtl"] .lp-album-card { rotate: .6deg; }
 }
 .lp-album-arrow:hover { background: #ffc43c; transform: scale(1.06); }
 
-.lp-album-thumbs-centered {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: .65rem;
-  padding: 1.2rem .25rem .25rem;
-  margin-top: 1.15rem;
-  border-top: 1.5px dashed #e5dac1;
-}
+.lp-album-thumbs-centered > :first-child { margin-inline-start: auto; }
+.lp-album-thumbs-centered > :last-child { margin-inline-end: auto; }
 .lp-album-vid-strip {
   display: flex;
   flex-wrap: nowrap;

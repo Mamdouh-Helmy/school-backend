@@ -31,7 +31,7 @@ export interface CampusVideo {
 }
 
 export const CAMPUS_PHOTOS: CampusPhoto[] = [
-  { id: "p-1", src: `${BASE}/resala-entrance.jpeg`, ar: "مدخل مدارس رسالة", en: "Resala Entrance" },
+  { id: "p-1", src: `${BASE}/resala-entrance.jpeg`, ar: "مدخل مدرسة رسالة", en: "Resala Entrance" },
   { id: "p-2", src: `${BASE}/resala-playground-buses.jpeg`, ar: "الملعب وأسطول الباصات", en: "Playground & Buses" },
   { id: "p-3", src: `${BASE}/resala-gate-building.jpeg`, ar: "بوابة ومبنى المدرسة", en: "Campus Gate & Building" },
   { id: "p-4", src: `${BASE}/resala-campus-view.jpeg`, ar: "واجهة المبنى المدرسي", en: "School Building" },
@@ -163,7 +163,7 @@ export function CampusMediaGallery() {
   const [videoIdx, setVideoIdx] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const dragX = useRef<number | null>(null);
-  const vidStripRef = useRef<HTMLDivElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
 
   const isPhoto = tab === "photo";
   const total = isPhoto ? CAMPUS_PHOTOS.length : CAMPUS_VIDEOS.length;
@@ -174,11 +174,10 @@ export function CampusMediaGallery() {
   const NextIcon = ar ? ChevronLeft : ChevronRight;
 
   useEffect(() => {
-    if (isPhoto) return;
-    vidStripRef.current
+    stripRef.current
       ?.querySelector(`[data-active="true"]`)
       ?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-  }, [videoIdx, isPhoto]);
+  }, [activeIdx, tab]);
 
   function step(delta: number) {
     if (isPhoto) {
@@ -215,7 +214,7 @@ export function CampusMediaGallery() {
             <span className="lp-album-eyebrow">
               {ar ? "ألبوم الذكريات والحياة اليومية" : "CAMPUS SCRAPBOOK"}
             </span>
-            <h3>{ar ? "جولة حقيقية داخل مدارس رسالة" : "A real look inside Resala Schools"}</h3>
+            <h3>{ar ? "جولة حقيقية داخل مدرسة رسالة" : "A real look inside Resala Schools"}</h3>
           </div>
 
           <div className="lp-album-tabs" role="tablist" aria-label={ar ? "تصفية الألبوم" : "Filter album"}>
@@ -311,25 +310,33 @@ export function CampusMediaGallery() {
           </button>
         </div>
 
-        {/* Selector: 4 real photo thumbnails OR horizontal hidden-scrollbar strip of all 17 real video frames */}
+        {/* Selector: single horizontal hidden-scrollbar strip for both photos and videos */}
         {isPhoto ? (
-          <div className="lp-album-thumbs-centered">
-            {CAMPUS_PHOTOS.map((p, i) => (
-              <button
-                key={p.id}
-                type="button"
-                className={`lp-album-thumb ${i === photoIdx ? "is-active" : ""}`}
-                onClick={() => setPhotoIdx(i)}
-                aria-label={ar ? p.ar : p.en}
-                aria-current={i === photoIdx}
-              >
-                <img src={p.src} alt="" loading="lazy" decoding="async" />
-              </button>
-            ))}
+          <div
+            ref={stripRef}
+            className="lp-album-vid-strip lp-album-thumbs-centered"
+            aria-label={ar ? "قائمة جميع الصور" : "All photos list"}
+          >
+            {CAMPUS_PHOTOS.map((p, i) => {
+              const active = i === photoIdx;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  data-active={active}
+                  className={`lp-album-thumb ${active ? "is-active" : ""}`}
+                  onClick={() => setPhotoIdx(i)}
+                  aria-label={ar ? p.ar : p.en}
+                  aria-current={active}
+                >
+                  <img src={p.src} alt="" loading="lazy" decoding="async" />
+                </button>
+              );
+            })}
           </div>
         ) : (
           <div
-            ref={vidStripRef}
+            ref={stripRef}
             className="lp-album-vid-strip"
             aria-label={ar ? "قائمة جميع الفيديوهات" : "All videos list"}
           >

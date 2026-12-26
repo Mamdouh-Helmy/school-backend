@@ -23,7 +23,7 @@ export interface PublicNoticeItem {
 }
 
 export const DEFAULT_SCHOOL: PublicSchoolInfo = {
-  schoolName: "مدارس رسالة",
+  schoolName: "مدرسة رسالة",
   schoolNameEn: "Resala National and International Schools",
   primaryColor: "#1d4ed8",
   phone: "+201000355323",
