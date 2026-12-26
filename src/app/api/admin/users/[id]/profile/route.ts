@@ -6,6 +6,7 @@ import {
   HomeworkSubmission, Note, Exam, Attendance,
 } from "@/models";
 import { ActivityLog } from "@/models/ops";
+import { isSuperAdminUser } from "@/lib/roles";
 
 const DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
 const day = (d?: Date) => (d ? new Date(d).toLocaleDateString("ar-EG", { timeZone: "Africa/Cairo" }) : "—");
@@ -41,6 +42,9 @@ export const GET = route(["admin"], async (_req, { user, params }) => {
   const id = paramId(params);
   const u: any = await User.findById(id).lean();
   if (!u) throw new HttpError(404, "المستخدم مش موجود");
+  if (isSuperAdminUser(u) && !user.isSuperAdmin) {
+    throw new HttpError(404, "المستخدم مش موجود");
+  }
 
   const device: any = await Device.findOne({ user: id, status: "active" }).lean();
   const facts: [string, string][] = [

@@ -7,7 +7,7 @@ import { hashPassword, generatePassword } from "@/lib/auth";
 import { encryptSecret } from "@/lib/vault";
 import { audit } from "@/lib/audit";
 import { rank, tokenize } from "@/lib/search";
-import { isSuperAdminUsername } from "@/lib/roles";
+import { isSuperAdminUsername, SUPER_ADMIN_USERNAMES } from "@/lib/roles";
 
 const createSchema = z.object({
   username: z.string().min(3).max(50).regex(/^[a-zA-Z0-9._-]+$/),
@@ -37,9 +37,13 @@ const listSchema = pagination.extend({
   q: z.string().trim().max(60).optional(),
 });
 
-export const GET = route(["admin"], async (req) => {
+export const GET = route(["admin"], async (req, { user }) => {
   const { page, limit, role, q } = query(req, listSchema);
   const filter: Record<string, unknown> = role ? { role } : {};
+  if (!user.isSuperAdmin) {
+    filter.username = { $nin: [...SUPER_ADMIN_USERNAMES] };
+    filter.superAdmin = { $ne: true };
+  }
   const skip = (page - 1) * limit;
 
   if (!q) {

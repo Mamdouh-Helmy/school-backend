@@ -1,7 +1,7 @@
 // AdminPortal.tsx  (استبدال كامل)
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Activity, Award, BarChart3, BookOpen, Bus, ClipboardCheck, FileText, GraduationCap,
   Image as ImageIcon, LayoutDashboard, Megaphone, NotebookPen, Settings, Smartphone, UserCog,
@@ -33,7 +33,12 @@ const RESTRICTED_ADMIN_TABS = new Set(["exams", "devices", "logs", "settings"]);
 export function AdminPortal({ school }: { school: PublicSchoolInfo }) {
   const { t, lang } = useLanguage();
   const [activeTab, setActiveTab] = useState("overview");
+  const [currentSchool, setCurrentSchool] = useState<PublicSchoolInfo>(school);
   const ar = lang === "ar";
+
+  useEffect(() => {
+    setCurrentSchool(school);
+  }, [school]);
 
   const navItems: PortalNavItem[] = [
     { id: "overview", label: t.admin.nav.overview, icon: <LayoutDashboard size={18} /> },
@@ -65,7 +70,7 @@ export function AdminPortal({ school }: { school: PublicSchoolInfo }) {
   return (
     <PortalShell
       allowedRoles={["admin"]}
-      school={school}
+      school={currentSchool}
       navItems={(user) => (user.isSuperAdmin ? navItems : navItems.filter((i) => !RESTRICTED_ADMIN_TABS.has(i.id)))}
       activeTab={activeTab}
       onTabChange={setActiveTab}
@@ -77,7 +82,7 @@ export function AdminPortal({ school }: { school: PublicSchoolInfo }) {
           <div>
             {tab === "overview" && (
               <AdminOverview
-                school={school}
+                school={currentSchool}
                 userName={user.name}
                 isSuperAdmin={isSuperAdmin}
                 onNavigate={(target) => {
@@ -92,14 +97,24 @@ export function AdminPortal({ school }: { school: PublicSchoolInfo }) {
             {tab === "homework" && <AdminHomeworkSection />}
             {tab === "buses" && <AdminBusesSection />}
             {tab === "attendance" && <AdminAttendanceSection />}
-            {tab === "exams" && isSuperAdmin && <AdminExamsSection school={school} />}
-            {tab === "reports" && <AdminReportsSection school={school} />}
+            {tab === "exams" && isSuperAdmin && <AdminExamsSection school={currentSchool} />}
+            {tab === "reports" && <AdminReportsSection school={currentSchool} />}
             {tab === "notes" && <AdminNotesSection />}
             {tab === "announcements" && <AdminAnnouncementsSection />}
             {tab === "media" && <AdminMediaSection />}
             {tab === "devices" && isSuperAdmin && <AdminDevicesSection />}
             {tab === "logs" && isSuperAdmin && <AdminLogsSection />}
-            {tab === "settings" && isSuperAdmin && <AdminSettingsSection />}
+            {tab === "settings" && isSuperAdmin && (
+              <AdminSettingsSection
+                onSaved={(updated) =>
+                  setCurrentSchool((prev) => ({
+                    ...prev,
+                    ...updated,
+                    logoUrl: updated.logoUrl || undefined,
+                  }))
+                }
+              />
+            )}
           </div>
         );
       }}

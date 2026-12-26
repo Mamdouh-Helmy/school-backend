@@ -1,4 +1,5 @@
 //API//admin/settings/route.ts
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { route, body, ok, safeUrl } from "@/lib/route";
 import { SchoolSettings } from "@/models";
@@ -43,5 +44,6 @@ export const PATCH = route(["admin"], async (req, { user }) => {
   ).lean();
 
   await audit(user.id, "settings_updated", "SchoolSettings", "default", { after: data }, req);
-  return ok({ settings });
+  revalidatePath("/", "layout");
+  return ok({ settings: { _id: "default", ...DEFAULT_SCHOOL, ...(settings ?? {}) } });
 }, { superAdmin: true });

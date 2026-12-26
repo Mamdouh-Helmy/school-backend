@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import type { PublicSchoolInfo } from "@/lib/school";
 
 export function SchoolCrest({
@@ -9,14 +12,30 @@ export function SchoolCrest({
   variant?: "dark" | "glass";
   size?: number;
 }) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    setFailedUrl(null);
+  }, [school.logoUrl]);
+
+  const showImage = Boolean(school.logoUrl && school.logoUrl !== failedUrl);
+
   return (
     <span
       className={`brand-circle ${variant === "glass" ? "glass" : ""}`}
       style={{ width: size, height: size }}
       aria-hidden="true"
     >
-      {school.logoUrl ? (
-        <img src={school.logoUrl} alt={school.schoolName} />
+      {showImage ? (
+        <img
+          src={school.logoUrl}
+          alt={school.schoolName}
+          width={size}
+          height={size}
+          decoding="async"
+          loading="eager"
+          onError={() => setFailedUrl(school.logoUrl ?? null)}
+        />
       ) : (
         <svg width={Math.round(size * 0.5)} height={Math.round(size * 0.5)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
           <path d="M3 21h18" />

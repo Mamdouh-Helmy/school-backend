@@ -6,6 +6,7 @@ import {
 } from "@/models";
 import { todayStr } from "@/lib/dates";
 import { resolveLogs } from "@/lib/auditResolve";
+import { SUPER_ADMIN_USERNAMES } from "@/lib/roles";
 
 type Att = { present: number; absent: number; no_ride: number };
 const emptyAtt = (): Att => ({ present: 0, absent: 0, no_ride: 0 });
@@ -73,7 +74,12 @@ export const GET = route(["admin"], async (_req, { user }) => {
     Student.countDocuments({ status: "suspended" }),
 
     User.aggregate([
-      { $match: { role: { $ne: "student" } } },
+      {
+        $match: {
+          role: { $ne: "student" },
+          ...(user.isSuperAdmin ? {} : { superAdmin: { $ne: true }, username: { $nin: [...SUPER_ADMIN_USERNAMES] } }),
+        },
+      },
       { $group: { _id: "$role", total: { $sum: 1 }, active: { $sum: { $cond: [{ $eq: ["$status", "active"] }, 1, 0] } } } },
     ]),
 

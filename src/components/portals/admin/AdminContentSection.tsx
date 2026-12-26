@@ -2,16 +2,19 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch } from "@/lib/api";
+import type { PublicSchoolInfo } from "@/lib/school";
 import { FileUploader } from "@/components/shared/FileUploader";
 import { useConfirm } from "@/components/shared/ConfirmDialog";
 import { ColorField, TextField } from "@/components/shared/Fields";
 import { NotebookLoader } from "@/components/shared/NotebookLoader";
 
-export function AdminSettingsSection() {
+export function AdminSettingsSection({ onSaved }: { onSaved?: (school: PublicSchoolInfo) => void }) {
   const { lang, t } = useLanguage();
+  const router = useRouter();
   const ar = lang === "ar";
   const confirm = useConfirm();
   const [schoolName, setSchoolName] = useState("");
@@ -59,7 +62,7 @@ export function AdminSettingsSection() {
     setError(null);
     setSuccess(null);
     try {
-      await apiFetch("/api/admin/settings", {
+      const res = await apiFetch<{ settings: PublicSchoolInfo }>("/api/admin/settings", {
         method: "PATCH",
         loadingLabel: ar ? "جاري حفظ إعدادات المدرسة..." : "Saving school settings...",
         body: JSON.stringify({
@@ -75,6 +78,8 @@ export function AdminSettingsSection() {
           addressEn: addressEn.trim(),
         }),
       });
+      if (res.settings) onSaved?.(res.settings);
+      router.refresh();
       setSuccess(t.common.successSaved);
     } catch (err) {
       setError(err instanceof Error ? err.message : t.common.errorGeneric);
@@ -93,11 +98,13 @@ export function AdminSettingsSection() {
     setError(null);
     setSuccess(null);
     try {
-      await apiFetch("/api/admin/settings", {
+      const res = await apiFetch<{ settings: PublicSchoolInfo }>("/api/admin/settings", {
         method: "PATCH",
         body: JSON.stringify({ logoUrl: null }),
       });
       setLogoUrl("");
+      if (res.settings) onSaved?.({ ...res.settings, logoUrl: undefined });
+      router.refresh();
       setSuccess(ar ? "تم حذف اللوجو." : "Logo removed.");
     } catch (err) {
       setError(err instanceof Error ? err.message : t.common.errorGeneric);
@@ -123,8 +130,16 @@ export function AdminSettingsSection() {
         <div className="form-field">
           <label className="form-label" htmlFor="st-logo">{t.admin.settings.logoUrl}</label>
           <div style={{ display: "flex", gap: "0.75rem", alignItems: "center", flexWrap: "wrap", marginBottom: "0.5rem" }}>
-            <FileUploader kind="image" accept="image/*" onUploaded={(res) => setLogoUrl(res.url)} />
-            {logoUrl && <img src={logoUrl} alt="School Logo" width={42} height={42} style={{ borderRadius: 10, objectFit: "cover" }} />}
+            <FileUploader kind="image" accept="image/*" value={[]} onUploaded={(res) => setLogoUrl(res.url)} />
+            {logoUrl && (
+              <img
+                src={logoUrl}
+                alt="School Logo"
+                width={48}
+                height={48}
+                style={{ borderRadius: 10, objectFit: "contain", border: "1px solid var(--line)", background: "#fff", padding: 2 }}
+              />
+            )}
             {logoUrl && (
               <button type="button" className="btn-danger-soft" onClick={removeLogo}>
                 <Trash2 size={14} /> {ar ? "حذف اللوجو" : "Remove logo"}
