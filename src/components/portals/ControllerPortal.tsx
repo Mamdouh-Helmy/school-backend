@@ -19,7 +19,9 @@ import { openReportWindow, renderReport, type Cell } from "@/lib/printReport";
 import { PortalShell, type PortalNavItem } from "@/components/shared/PortalShell";
 import { AnnouncementsView } from "@/components/shared/AnnouncementsView";
 import { Select } from "@/components/shared/Select";
-import { Check, DateField, NumberField, SearchField, TextField } from "@/components/shared/Fields";
+import { MultiSelect } from "@/components/shared/MultiSelect";
+import { useConfirm } from "@/components/shared/ConfirmDialog";
+import { DateField, NumberField, SearchField, TextField } from "@/components/shared/Fields";
 
 interface ClassOption {
   _id: string;
@@ -66,9 +68,32 @@ interface SummaryRow {
 type Tone = "good" | "info" | "warn" | "bad";
 
 export function ControllerPortal({ school }: { school: PublicSchoolInfo }) {
-  const { lang, t } = useLanguage();
-  const ar = lang === "ar";
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState("exams");
+
+  const navItems: PortalNavItem[] = [
+    { id: "exams", label: t.controller.nav.exams, icon: <ClipboardList size={18} /> },
+    { id: "summary", label: t.controller.nav.summary, icon: <BarChart3 size={18} /> },
+    { id: "announcements", label: t.controller.nav.announcements, icon: <Megaphone size={18} /> },
+  ];
+
+  return (
+    <PortalShell
+      allowedRoles={["controller"]}
+      school={school}
+      navItems={navItems}
+      activeTab={activeTab}
+      onTabChange={setActiveTab}
+    >
+      {() => <ControllerPortalInner school={school} activeTab={activeTab} />}
+    </PortalShell>
+  );
+}
+
+function ControllerPortalInner({ school, activeTab }: { school: PublicSchoolInfo; activeTab: string }) {
+  const { lang, t } = useLanguage();
+  const confirm = useConfirm();
+  const ar = lang === "ar";
 
   const [classes, setClasses] = useState<ClassOption[]>([]);
   const [subjects, setSubjects] = useState<SubjectOption[]>([]);
@@ -195,10 +220,6 @@ export function ControllerPortal({ school }: { school: PublicSchoolInfo }) {
     setExamTitle("");
   }
 
-  function toggleExamClass(id: string) {
-    setExamClasses((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-  }
-
   async function handleExamSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
@@ -250,10 +271,16 @@ export function ControllerPortal({ school }: { school: PublicSchoolInfo }) {
 
   async function handleDeleteExam(ex: ExamItem) {
     if (deletingId) return;
-    const msg = ar
-      ? `متأكد إنك عايز تمسح الامتحان "${ex.title}"؟\nأي درجات اتسجلت فيه هتتمسح كمان، والعملية دي مش بترجع.`
-      : `Delete the exam "${ex.title}"?\nAny scores entered for it will be deleted too. This can't be undone.`;
-    if (!window.confirm(msg)) return;
+    const ok = await confirm({
+      tone: "danger",
+      title: ar ? "حذف الامتحان" : "Delete exam",
+      message: ar
+        ? "أي درجات اتسجلت في الامتحان ده هتتمسح كمان، والعملية دي مش بترجع."
+        : "Any scores entered for this exam will be deleted too. This can't be undone.",
+      subject: ex.title,
+      confirmLabel: t.common.delete,
+    });
+    if (!ok) return;
 
     setError(null);
     setSuccess(null);
@@ -316,7 +343,14 @@ export function ControllerPortal({ school }: { school: PublicSchoolInfo }) {
 
   async function handleSubmitForApproval() {
     if (!selectedExam) return;
-    if (!window.confirm(t.controller.submitConfirm)) return;
+    const ok = await confirm({
+      tone: "neutral",
+      title: ar ? "إرسال للاعتماد" : "Submit for approval",
+      message: t.controller.submitConfirm,
+      subject: `${selectedExam.title}${selectedExam.schoolClass?.name ? ` — ${selectedExam.schoolClass.name}` : ""}`,
+      confirmLabel: ar ? "إرسال للاعتماد" : "Submit",
+    });
+    if (!ok) return;
     setError(null);
     setSuccess(null);
     try {
@@ -489,24 +523,10 @@ export function ControllerPortal({ school }: { school: PublicSchoolInfo }) {
 
   /* --------------------------------- render --------------------------------- */
 
-  const navItems: PortalNavItem[] = [
-    { id: "exams", label: t.controller.nav.exams, icon: <ClipboardList size={18} /> },
-    { id: "summary", label: t.controller.nav.summary, icon: <BarChart3 size={18} /> },
-    { id: "announcements", label: t.controller.nav.announcements, icon: <Megaphone size={18} /> },
-  ];
-
   return (
-    <PortalShell
-      allowedRoles={["controller"]}
-      school={school}
-      navItems={navItems}
-      activeTab={activeTab}
-      onTabChange={setActiveTab}
-    >
-      {() => (
-        <div>
-          {error && <div className="alert-box alert-box--error" role="alert">{error}</div>}
-          {success && <div className="alert-box alert-box--success" role="status">{success}</div>}
+    <div>
+      {error && <div className="alert-box alert-box--error" role="alert">{error}</div>}
+      {success && <div className="alert-box alert-box--success" role="status">{success}</div>}
 
           {activeTab === "exams" && (
             <>
@@ -561,48 +581,16 @@ export function ControllerPortal({ school }: { school: PublicSchoolInfo }) {
 
                     {!editingExam && examTargetMode === "classes" && (
                       <div className="form-field" style={{ gridColumn: "1 / -1" }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem", marginBottom: "0.45rem" }}>
-                          <label className="form-label" style={{ margin: 0 }}>
-                            {t.controller.class} ({examClasses.length})
-                          </label>
-                          {classes.length > 0 && (
-                            <button
-                              type="button"
-                              className="btn-outline"
-                              style={{ padding: "0.2rem 0.6rem", fontSize: "0.75rem" }}
-                              onClick={() =>
-                                setExamClasses(examClasses.length === classes.length ? [] : classes.map((c) => c._id))
-                              }
-                            >
-                              {examClasses.length === classes.length
-                                ? ar ? "إلغاء الكل" : "Clear all"
-                                : ar ? "تحديد الكل" : "Select all"}
-                            </button>
-                          )}
-                        </div>
-                        <div
-                          style={{
-                            display: "grid",
-                            gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))",
-                            gap: "0.45rem",
-                            maxHeight: 170,
-                            overflowY: "auto",
-                            padding: "0.65rem",
-                            border: "1.5px solid var(--line)",
-                            borderRadius: 12,
-                            background: "var(--paper-soft)",
-                          }}
-                        >
-                          {classes.map((c) => (
-                            <Check
-                              key={c._id}
-                              checked={examClasses.includes(c._id)}
-                              onChange={() => toggleExamClass(c._id)}
-                            >
-                              {c.grade} · {c.name}
-                            </Check>
-                          ))}
-                        </div>
+                        <label className="form-label">
+                          {t.controller.class} ({examClasses.length})
+                        </label>
+                        <MultiSelect
+                          options={classes.map((c) => ({ value: c._id, label: `${c.grade} · ${c.name}` }))}
+                          value={examClasses}
+                          onChange={setExamClasses}
+                          placeholder={ar ? "اختر فصلاً أو أكثر..." : "Select one or more classes..."}
+                          aria-label={t.controller.class}
+                        />
                       </div>
                     )}
                   </div>
@@ -905,8 +893,6 @@ export function ControllerPortal({ school }: { school: PublicSchoolInfo }) {
           )}
 
           {activeTab === "announcements" && <AnnouncementsView />}
-        </div>
-      )}
-    </PortalShell>
+    </div>
   );
 }

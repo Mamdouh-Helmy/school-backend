@@ -8,7 +8,8 @@ import { apiFetch } from "@/lib/api";
 import { FileUploader } from "@/components/shared/FileUploader";
 import { useConfirm } from "@/components/shared/ConfirmDialog";
 import { Select } from "@/components/shared/Select";
-import { DateTimeField, TextArea, TextField, Check } from "@/components/shared/Fields";
+import { MultiSelect } from "@/components/shared/MultiSelect";
+import { DateTimeField, TextArea, TextField } from "@/components/shared/Fields";
 import { AnnouncementCard, type NoticeData } from "@/components/shared/MediaCards";
 
 const TYPES = ["news", "announcement", "event", "holiday", "calendar", "exam_schedule", "rule", "document", "activity"] as const;
@@ -47,15 +48,6 @@ export function AdminAnnouncementsSection() {
   useEffect(() => { load(); }, [load]);
 
   function reset() { setForm(EMPTY); setFiles([]); setEditingId(null); }
-
-  function toggleClass(id: string) {
-    setForm((f) => ({
-      ...f,
-      schoolClasses: f.schoolClasses.includes(id)
-        ? f.schoolClasses.filter((x) => x !== id)
-        : [...f.schoolClasses, id],
-    }));
-  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -101,7 +93,6 @@ export function AdminAnnouncementsSection() {
   }
 
   const classMap = new Map(classes.map((c) => [c._id, `${c.grade} · ${c.name}`]));
-  const allSelected = classes.length > 0 && form.schoolClasses.length === classes.length;
 
   return (
     <div>
@@ -143,40 +134,16 @@ export function AdminAnnouncementsSection() {
           </div>
           {form.audience === "class" && (
             <div className="form-field">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem", marginBottom: "0.45rem" }}>
-                <label className="form-label" style={{ margin: 0 }}>
-                  {t.admin.students.classLabel} ({form.schoolClasses.length})
-                </label>
-                {classes.length > 0 && (
-                  <button
-                    type="button"
-                    className="btn-outline"
-                    style={{ padding: "0.2rem 0.6rem", fontSize: "0.75rem" }}
-                    onClick={() => set("schoolClasses", allSelected ? [] : classes.map((c) => c._id))}
-                  >
-                    {allSelected ? (ar ? "إلغاء الكل" : "Clear all") : (ar ? "تحديد الكل" : "Select all")}
-                  </button>
-                )}
-              </div>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))",
-                  gap: "0.45rem",
-                  maxHeight: 190,
-                  overflowY: "auto",
-                  padding: "0.65rem",
-                  border: "1.5px solid var(--line)",
-                  borderRadius: 12,
-                  background: "var(--paper-soft)",
-                }}
-              >
-                {classes.map((c) => (
-                  <Check key={c._id} checked={form.schoolClasses.includes(c._id)} onChange={() => toggleClass(c._id)}>
-                    {c.grade} · {c.name}
-                  </Check>
-                ))}
-              </div>
+              <label className="form-label">
+                {t.admin.students.classLabel} ({form.schoolClasses.length})
+              </label>
+              <MultiSelect
+                options={classes.map((c) => ({ value: c._id, label: `${c.grade} · ${c.name}` }))}
+                value={form.schoolClasses}
+                onChange={(next) => set("schoolClasses", next)}
+                placeholder={ar ? "اختر فصلاً أو أكثر..." : "Select one or more classes..."}
+                aria-label={t.admin.students.classLabel}
+              />
             </div>
           )}
           <div className="form-field">
