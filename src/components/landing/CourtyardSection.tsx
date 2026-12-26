@@ -1,7 +1,7 @@
 import { memo } from "react";
-import { BookOpen, FlaskConical, Trophy } from "lucide-react";
 import type { LocaleDictionary } from "@/locales/types";
 import { Tool } from "./SchoolSupplies";
+import { CAMPUS_PHOTOS, CampusMediaGallery } from "./CampusMediaGallery";
 
 const POL_ROT = ["-3deg", "2deg", "-1.5deg"];
 
@@ -20,9 +20,9 @@ export const CourtyardSection = memo(function CourtyardSection({
   board: BoardItem[];
 }) {
   const tiles = [
-    { label: courtyard.cards.scienceLab, icon: <FlaskConical size={44} strokeWidth={1.5} />, cls: "t-lab" },
-    { label: courtyard.cards.sports, icon: <Trophy size={44} strokeWidth={1.5} />, cls: "t-sport" },
-    { label: courtyard.cards.library, icon: <BookOpen size={44} strokeWidth={1.5} />, cls: "t-lib" },
+    { label: courtyard.cards.scienceLab, src: CAMPUS_PHOTOS[0].src, cls: "t-lab" },
+    { label: courtyard.cards.sports, src: CAMPUS_PHOTOS[1].src, cls: "t-sport" },
+    { label: courtyard.cards.library, src: CAMPUS_PHOTOS[2].src, cls: "t-lib" },
   ];
 
   return (
@@ -52,7 +52,9 @@ export const CourtyardSection = memo(function CourtyardSection({
                 style={{ ["--rot0" as string]: POL_ROT[i] }}
               >
                 <span className="lp-peg" aria-hidden="true" />
-                <div className="lp-pol-photo">{tile.icon}</div>
+                <div className="lp-pol-photo">
+                  <img src={tile.src} alt={tile.label} loading="lazy" decoding="async" />
+                </div>
                 <figcaption>{tile.label}</figcaption>
               </figure>
             ))}
@@ -83,6 +85,8 @@ export const CourtyardSection = memo(function CourtyardSection({
             ))}
           </aside>
         </div>
+
+        <CampusMediaGallery />
       </div>
     </section>
   );

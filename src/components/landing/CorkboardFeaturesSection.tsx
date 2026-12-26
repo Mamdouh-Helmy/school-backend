@@ -1,8 +1,12 @@
-import { memo } from "react";
+"use client";
+
+import { memo, useEffect, useState } from "react";
 import { Bell, Bus, GraduationCap, Images, NotebookPen, QrCode } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
 import type { LandingExtra } from "@/lib/landingCopy";
 import { QrMatrix } from "../SchoolCrest";
 import { Tool } from "./SchoolSupplies";
+import { CAMPUS_PHOTOS } from "./CampusMediaGallery";
 
 const FEATURE_ICONS = [Bus, QrCode, NotebookPen, GraduationCap, Bell, Images];
 
@@ -11,6 +15,17 @@ export const CorkboardFeaturesSection = memo(function CorkboardFeaturesSection({
 }: {
   features: LandingExtra["features"];
 }) {
+  const { lang } = useLanguage();
+  const ar = lang === "ar";
+  const [photoIdx, setPhotoIdx] = useState(0);
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setPhotoIdx((i) => (i + 1) % CAMPUS_PHOTOS.length);
+    }, 3600);
+    return () => clearInterval(id);
+  }, []);
+
   return (
     <section id="features" className="lp-section lp-cork">
       <Tool kind="highlighter" className="ft-a" />
@@ -25,6 +40,7 @@ export const CorkboardFeaturesSection = memo(function CorkboardFeaturesSection({
         <div className="lp-objs lp-reveal">
           {features.items.map((f, i) => {
             const Icon = FEATURE_ICONS[i];
+            const isAlbum = i === 5;
             return (
               <article className={`lp-obj o${i}`} key={f.t}>
                 {i === 0 && <span className="lp-pin" aria-hidden="true" />}
@@ -48,12 +64,26 @@ export const CorkboardFeaturesSection = memo(function CorkboardFeaturesSection({
                     </span>
                   </>
                 )}
-                {i === 5 && (
+                {isAlbum && (
                   <>
                     <span className="lp-tape t1" aria-hidden="true" />
                     <span className="lp-tape t2" aria-hidden="true" />
-                    <div className="o-photo">
-                      <Icon size={46} strokeWidth={1.3} />
+                    <div className="o-photo o-photo-real">
+                      {CAMPUS_PHOTOS.map((p, idx) => (
+                        <img
+                          key={p.id}
+                          src={p.src}
+                          alt={ar ? p.ar : p.en}
+                          loading="lazy"
+                          decoding="async"
+                          className={idx === photoIdx ? "is-on" : ""}
+                        />
+                      ))}
+                      <span className="o-photo-dots" aria-hidden="true">
+                        {CAMPUS_PHOTOS.map((p, idx) => (
+                          <i key={p.id} className={idx === photoIdx ? "is-on" : ""} />
+                        ))}
+                      </span>
                     </div>
                   </>
                 )}
