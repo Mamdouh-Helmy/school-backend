@@ -29,16 +29,24 @@ export const FaqCtaSection = memo(function FaqCtaSection({
         <div className="lp-faq">
           {faq.items.map((f, i) => {
             const open = openFaq === i;
+            const panelId = `lp-faq-panel-${i}`;
             return (
               <div className={`lp-faq-item ${open ? "open" : ""}`} key={f.q}>
-                <button type="button" aria-expanded={open} onClick={() => setOpenFaq(open ? null : i)}>
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  aria-controls={panelId}
+                  onClick={() => setOpenFaq(open ? null : i)}
+                >
                   <span className="lp-faq-n" dir="ltr">
                     {String(i + 1).padStart(2, "0")}
                   </span>
                   <span className="lp-faq-q">{f.q}</span>
                   <Plus size={18} />
                 </button>
-                {open && <div className="lp-faq-a">{f.a}</div>}
+                <div id={panelId} className="lp-faq-a" hidden={!open}>
+                  {f.a}
+                </div>
               </div>
             );
           })}

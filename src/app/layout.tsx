@@ -18,7 +18,7 @@ import { Providers } from "@/components/Providers";
 import { ThemeStyle } from "@/components/ThemeStyle";
 import { LocationGate } from "@/components/LocationGate";
 import { getPublicSchoolInfo } from "@/lib/school";
-import { SITE, schoolJsonLd } from "@/lib/seo";
+import { SITE } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -90,7 +90,12 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: { default: SITE.title, template: `%s | ${SITE.name}` },
   description: SITE.description,
+  keywords: SITE.keywords,
   applicationName: SITE.name,
+  authors: [{ name: SITE.name, url: SITE.url }],
+  creator: SITE.name,
+  publisher: SITE.name,
+  category: "education",
   alternates: { canonical: "/" },
   icons: {
     icon: [
@@ -110,7 +115,17 @@ export const metadata: Metadata = {
     description: SITE.description,
   },
   twitter: { card: "summary_large_image", title: SITE.title, description: SITE.description },
-  robots: { index: true, follow: true },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -123,10 +138,6 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang="ar" dir="rtl" className={fontVars} data-scroll-behavior="smooth">
       <body>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(schoolJsonLd).replace(/</g, "\\u003c") }}
-        />
         <ThemeStyle color={school.primaryColor} />
         <Providers>
           {children}

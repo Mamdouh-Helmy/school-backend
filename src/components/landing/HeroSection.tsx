@@ -25,7 +25,7 @@ export const HeroSection = memo(function HeroSection({
   const boardTime = L.timeline.busCard.morningPill.match(/\d{2}:\d{2}/)?.[0] ?? "07:12";
 
   return (
-    <section className="lp-hero">
+    <section className="lp-hero" aria-label={displayName}>
       <div className="lp-wrap lp-hero-grid">
         <div className="lp-hero-copy">
           <h1>
