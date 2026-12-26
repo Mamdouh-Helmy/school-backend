@@ -1996,42 +1996,21 @@ html[dir="rtl"] .lp-album-card { rotate: .6deg; }
   margin-top: 1.15rem;
   border-top: 1.5px dashed #e5dac1;
 }
-.lp-album-vid-list {
+.lp-album-vid-strip {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: .5rem;
-  padding: 1.15rem .25rem .2rem;
+  flex-wrap: nowrap;
+  gap: .55rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 1.2rem .35rem .35rem;
   margin-top: 1.15rem;
   border-top: 1.5px dashed #e5dac1;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
 }
-.lp-album-vid-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: .32rem;
-  min-width: 58px;
-  justify-content: center;
-  padding: .42rem .72rem;
-  border-radius: 999px;
-  border: 1.5px solid #dfd3b8;
-  background: #fff;
-  color: var(--navy);
-  font: 800 .8rem var(--f-body);
-  cursor: pointer;
-  transition: background .18s, border-color .18s, transform .18s, box-shadow .18s;
-}
-.lp-album-vid-chip:hover {
-  border-color: var(--navy);
-  background: #fff7dc;
-  transform: translateY(-2px);
-}
-.lp-album-vid-chip.is-active {
-  background: var(--navy);
-  border-color: var(--navy);
-  color: #ffc43c;
-  box-shadow: 0 6px 14px rgba(10, 34, 89, .24);
-  transform: translateY(-2px);
-}
+.lp-album-vid-strip::-webkit-scrollbar { display: none; }
+.lp-album-thumb video { width: 100%; height: 100%; object-fit: cover; border-radius: 4px; display: block; background: #07173d; pointer-events: none; }
 .lp-album-thumb {
   position: relative;
   flex: none;

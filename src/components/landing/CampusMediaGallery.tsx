@@ -163,6 +163,7 @@ export function CampusMediaGallery() {
   const [videoIdx, setVideoIdx] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const dragX = useRef<number | null>(null);
+  const vidStripRef = useRef<HTMLDivElement>(null);
 
   const isPhoto = tab === "photo";
   const total = isPhoto ? CAMPUS_PHOTOS.length : CAMPUS_VIDEOS.length;
@@ -171,6 +172,13 @@ export function CampusMediaGallery() {
   const currentVideo = CAMPUS_VIDEOS[videoIdx];
   const PrevIcon = ar ? ChevronRight : ChevronLeft;
   const NextIcon = ar ? ChevronLeft : ChevronRight;
+
+  useEffect(() => {
+    if (isPhoto) return;
+    vidStripRef.current
+      ?.querySelector(`[data-active="true"]`)
+      ?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }, [videoIdx, isPhoto]);
 
   function step(delta: number) {
     if (isPhoto) {
@@ -303,7 +311,7 @@ export function CampusMediaGallery() {
           </button>
         </div>
 
-        {/* Selector: 4 real photo thumbnails OR all 17 unique video chips (no fake repeated posters!) */}
+        {/* Selector: 4 real photo thumbnails OR horizontal hidden-scrollbar strip of all 17 real video frames */}
         {isPhoto ? (
           <div className="lp-album-thumbs-centered">
             {CAMPUS_PHOTOS.map((p, i) => (
@@ -320,20 +328,34 @@ export function CampusMediaGallery() {
             ))}
           </div>
         ) : (
-          <div className="lp-album-vid-list" aria-label={ar ? "قائمة جميع الفيديوهات" : "All videos list"}>
+          <div
+            ref={vidStripRef}
+            className="lp-album-vid-strip"
+            aria-label={ar ? "قائمة جميع الفيديوهات" : "All videos list"}
+          >
             {CAMPUS_VIDEOS.map((v, i) => {
               const active = i === videoIdx;
               return (
                 <button
                   key={v.id}
                   type="button"
-                  className={`lp-album-vid-chip ${active ? "is-active" : ""}`}
+                  data-active={active}
+                  className={`lp-album-thumb ${active ? "is-active" : ""}`}
                   onClick={() => setVideoIdx(i)}
                   aria-label={ar ? v.ar : v.en}
                   aria-current={active}
                 >
-                  <Play size={11} fill="currentColor" />
-                  <span>{v.num}</span>
+                  <video
+                    src={`${v.src}#t=0.5`}
+                    preload="metadata"
+                    muted
+                    playsInline
+                    tabIndex={-1}
+                  />
+                  <span className="lp-album-thumb-tag" aria-hidden="true">
+                    <Play size={9} fill="currentColor" />
+                    {v.num}
+                  </span>
                 </button>
               );
             })}
