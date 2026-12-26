@@ -2,7 +2,7 @@ export const SITE = {
   url: "https://resala.tech",
   name: "مدارس رسالة",
   nameEn: "Resala National and International Schools",
-  otherNames: ["مدرسة رسالة", "مدرسة رسالة للغات", "Resala Schools"],
+  otherNames: ["مدرسة رسالة", "مدرسة رسالة للغات", "Resala Schools", "Resala Language School"],
   title: "مدارس رسالة بالبيطاش، الإسكندرية | Resala National and International Schools",
   description:
     "مدارس رسالة (ناشونال وإنترناشونال) في البيطاش بالعجمي، الإسكندرية. بوابة أولياء الأمور لمتابعة الباص والملاحظات والواجبات والنتائج.",
@@ -28,6 +28,8 @@ export const schoolJsonLd = {
       name: SITE.name,
       alternateName: [SITE.nameEn, ...SITE.otherNames],
       url: SITE.url,
+      logo: `${SITE.url}/logo.png`,
+      image: `${SITE.url}/opengraph-image.jpg`,
       description: SITE.description,
       telephone: SITE.phones[0],
       email: SITE.email,
