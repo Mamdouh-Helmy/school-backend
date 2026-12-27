@@ -233,7 +233,7 @@ export const ar: LocaleDictionary = {
     },
     footer: {
       address: "شارع بالس، شهر العسل، البيطاش، الإسكندرية",
-      hours: "ساعات الاستقبال: الأحد – الخميس، 7:00 صباحاً – 4:00 عصراً",
+      hours: "ساعات الاستقبال: الأحد – الخميس، 7:00 صباحاً – 3:00 عصراً",
       contactLine: "+201000355323 • 033089777 • resalaschool2022@gmail.com",
       campusHeading: "المدرسة",
       portalSignIn: "تسجيل الدخول للبوابة",

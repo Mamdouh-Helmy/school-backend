@@ -234,7 +234,7 @@ export const en: LocaleDictionary = {
     },
     footer: {
       address: "Bales St, Shahr El Assal, El Bitash, Alexandria, Egypt",
-      hours: "Reception hours: Sun–Thu, 7:00 AM – 4:00 PM.",
+      hours: "Reception hours: Sun–Thu, 7:00 AM – 3:00 PM.",
       contactLine: "+201000355323 · 033089777 · resalaschool2022@gmail.com",
       campusHeading: "Campus",
       portalSignIn: "Portal Sign In",

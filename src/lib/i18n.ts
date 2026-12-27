@@ -151,7 +151,7 @@ export const copy = {
         },
         {
           q: "كيف يمكن التواصل مع إدارة المدرسة أو شؤون الطلاب؟",
-          a: "يسعد مكتب الاستقبال وشؤون الطلاب باستقبالكم من الأحد إلى الخميس من السابعة صباحاً حتى الرابعة عصراً أو عبر الهاتف الموضح أدناه.",
+          a: "يسعد مكتب الاستقبال وشؤون الطلاب باستقبالكم من الأحد إلى الخميس من السابعة صباحاً حتى الثالثة عصراً أو عبر الهاتف الموضح أدناه.",
         },
       ],
     },
@@ -161,7 +161,7 @@ export const copy = {
       btn: "الانتقال إلى تسجيل الدخول",
     },
     footer: {
-      hours: "ساعات العمل: الأحد – الخميس، 7:00 ص – 4:00 م",
+      hours: "ساعات العمل: الأحد – الخميس، 7:00 ص – 3:00 م",
       linksTitle: "روابط المدرسة",
       rights: "جميع الحقوق محفوظة لـ مدرسة رسالة",
     },
@@ -347,7 +347,7 @@ export const copy = {
         },
         {
           q: "How can families reach Student Affairs or Admissions?",
-          a: "Our front office welcomes visitors Sunday through Thursday from 7:00 AM to 4:00 PM, or via the campus phone listed below.",
+          a: "Our front office welcomes visitors Sunday through Thursday from 7:00 AM to 3:00 PM, or via the campus phone listed below.",
         },
       ],
     },
@@ -357,7 +357,7 @@ export const copy = {
       btn: "Go to Sign In",
     },
     footer: {
-      hours: "Office hours: Sun–Thu, 7:00 AM – 4:00 PM",
+      hours: "Office hours: Sun–Thu, 7:00 AM – 3:00 PM",
       linksTitle: "Explore",
       rights: "All rights reserved • Resala Academy",
     },
