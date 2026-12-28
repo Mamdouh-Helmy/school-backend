@@ -29,9 +29,9 @@ export const StagesSection = memo(function StagesSection({ stages }: { stages: L
                 ))}
               </div>
               <div className="lp-nb-cover">
-                <span className="lp-nb-num">{s.n}</span>
+                <span className="lp-nb-num">{s.n}</span>{" "}
                 <span className="lp-nb-label">
-                  <b>{s.name}</b>
+                  <b>{s.name}</b>{" "}
                   <em>{s.grades}</em>
                 </span>
               </div>

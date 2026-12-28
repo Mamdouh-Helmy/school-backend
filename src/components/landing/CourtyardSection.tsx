@@ -74,7 +74,7 @@ export const CourtyardSection = memo(function CourtyardSection({
             {board.map((n, i) => (
               <div className="lp-notice" key={`${n.title}-${i}`}>
                 <div className="lp-notice-date">
-                  <small>{n.month}</small>
+                  <small>{n.month}</small>{" "}
                   <b>{n.day}</b>
                 </div>
                 <div>

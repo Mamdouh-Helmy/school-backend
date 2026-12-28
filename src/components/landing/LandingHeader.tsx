@@ -89,7 +89,7 @@ export const LandingHeader = memo(function LandingHeader({
         <Link href="/" className="lp-brand">
           <SchoolCrest school={school} />
           <span>
-            <strong>{displayName}</strong>
+            <strong>{displayName}</strong>{" "}
             {academicYear && (
               <small>
                 {yearLabel} <bdi dir="ltr">{academicYear}</bdi>
@@ -99,20 +99,22 @@ export const LandingHeader = memo(function LandingHeader({
         </Link>
 
         <nav className={`lp-links ${menuOpen ? "open" : ""}`} aria-label="Main">
-          {links.map((l) => (
-            <a
-              key={l.id}
-              href={`#${l.id}`}
-              className={active === l.id ? "is-active" : ""}
-              aria-current={active === l.id ? "location" : undefined}
-              onClick={() => {
-                setActive(l.id);
-                close();
-              }}
-            >
-              {l.label}
-            </a>
-          ))}
+          {links.map((l, idx) => (
+            <span key={l.id} style={{ display: "contents" }}>
+              <a
+                href={`#${l.id}`}
+                className={active === l.id ? "is-active" : ""}
+                aria-current={active === l.id ? "location" : undefined}
+                onClick={() => {
+                  setActive(l.id);
+                  close();
+                }}
+              >
+                {l.label}
+              </a>
+              {idx < links.length - 1 ? " " : ""}
+            </span>
+          ))}{" "}
           <Link
             href="/login"
             className="lp-btn lp-btn-navy lp-btn-sm lp-mobile-login"
@@ -128,11 +130,13 @@ export const LandingHeader = memo(function LandingHeader({
                 <span dir="auto">
                   <MapPin size={15} aria-hidden="true" /> {address}
                 </span>
-              )}
+              )}{" "}
               {phones.map((p) => (
-                <a key={p} href={telHref(p)} dir="ltr" onClick={close}>
-                  <Phone size={15} aria-hidden="true" /> {p}
-                </a>
+                <span key={p} style={{ display: "contents" }}>
+                  <a href={telHref(p)} dir="ltr" onClick={close}>
+                    <Phone size={15} aria-hidden="true" /> {p}
+                  </a>{" "}
+                </span>
               ))}
               {email && (
                 <a href={`mailto:${email}`} dir="ltr" onClick={close}>
@@ -150,7 +154,7 @@ export const LandingHeader = memo(function LandingHeader({
             onClick={toggleLang}
             aria-label="Switch language"
           >
-            <span className={lang === "ar" ? "on" : ""}>AR</span>
+            <span className={lang === "ar" ? "on" : ""}>AR</span>{" "}
             <span className={lang === "en" ? "on" : ""}>EN</span>
           </button>
           <Link href="/login" className="lp-btn lp-btn-navy lp-btn-sm">

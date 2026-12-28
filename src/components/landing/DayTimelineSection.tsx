@@ -70,8 +70,8 @@ export const DayTimelineSection = memo(function DayTimelineSection({
     <div className="lp-vis lp-vis-bus" key="bus">
       <div className="lp-ticket">
         <div>
-          <small>{timeline.busCard.header}</small>
-          <b>{timeline.busCard.route}</b>
+          <small>{timeline.busCard.header}</small>{" "}
+          <b>{timeline.busCard.route}</b>{" "}
           <span>{timeline.busCard.student}</span>
         </div>
         <QrMatrix size={46} />
@@ -79,7 +79,7 @@ export const DayTimelineSection = memo(function DayTimelineSection({
       <div className="lp-pills">
         <span className="lp-pill is-solid">
           <Bus size={13} /> {timeline.busCard.morningPill}
-        </span>
+        </span>{" "}
         <span className="lp-pill">{timeline.busCard.afternoonPill}</span>
       </div>
     </div>,
@@ -108,9 +108,9 @@ export const DayTimelineSection = memo(function DayTimelineSection({
     <div className="lp-vis lp-vis-transcript" key="tr">
       <div className="lp-tr-head">
         <div>
-          <small>{timeline.transcriptCard.header}</small>
+          <small>{timeline.transcriptCard.header}</small>{" "}
           <b>{timeline.transcriptCard.term}</b>
-        </div>
+        </div>{" "}
         <span className="lp-grade">{timeline.transcriptCard.gradeBadge}</span>
       </div>
       {[
@@ -141,9 +141,9 @@ export const DayTimelineSection = memo(function DayTimelineSection({
           <ShieldCheck size={22} />
         </span>
         <div>
-          <small>{timeline.securityCard.header}</small>
+          <small>{timeline.securityCard.header}</small>{" "}
           <b>{timeline.securityCard.title}</b>
-        </div>
+        </div>{" "}
         <em>{timeline.securityCard.badge}</em>
       </div>
       <p>{timeline.securityCard.desc}</p>

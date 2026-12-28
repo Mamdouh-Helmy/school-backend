@@ -17,7 +17,7 @@ export const SITE = {
     "Resala International School",
     "Resala Academy",
   ],
-  title: "مدرسة رسالة بالبيطاش، الإسكندرية | Resala National and International Schools",
+  title: "مدرسة رسالة بالبيطاش، الإسكندرية | Resala Schools",
   description:
     "مدرسة رسالة (ناشونال وإنترناشونال) في البيطاش بالعجمي، الإسكندرية. بوابة أولياء الأمور لمتابعة الباص والملاحظات والواجبات والنتائج.",
   keywords: [

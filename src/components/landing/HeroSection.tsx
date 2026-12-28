@@ -74,11 +74,11 @@ export const HeroSection = memo(function HeroSection({
               <b className="lp-id-name">{studentName}</b>
               <div className="lp-id-meta">
                 <div>
-                  <small>{L.hero.studentIdLabel}</small>
+                  <small>{L.hero.studentIdLabel}</small>{" "}
                   <b dir="ltr">ST2026001</b>
-                </div>
+                </div>{" "}
                 <div>
-                  <small>{L.hero.classLabel}</small>
+                  <small>{L.hero.classLabel}</small>{" "}
                   <b dir="ltr">5-A</b>
                 </div>
               </div>
@@ -86,16 +86,16 @@ export const HeroSection = memo(function HeroSection({
                 <QrMatrix size={50} />
               </div>
               <div className="lp-stamp">
-                <b>{stamp}</b>
-                <span dir="ltr">94%</span>
+                <b>{stamp}</b>{" "}
+                <span dir="ltr">94%</span>{" "}
                 <small>{L.timeline.transcriptCard.term}</small>
               </div>
             </div>
 
             <div className="lp-a lp-a-ticket" style={{ ["--rot0" as string]: "4deg", animationDelay: ".45s" }}>
               <div className="lp-tk-main">
-                <small>{L.timeline.busCard.header}</small>
-                <b>{L.timeline.busCard.route}</b>
+                <small>{L.timeline.busCard.header}</small>{" "}
+                <b>{L.timeline.busCard.route}</b>{" "}
                 <span>
                   <Bus size={13} /> {L.timeline.busCard.morningPill}
                 </span>

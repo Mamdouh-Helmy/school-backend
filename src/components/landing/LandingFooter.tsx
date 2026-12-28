@@ -39,7 +39,7 @@ export const LandingFooter = memo(function LandingFooter({
           <div className="lp-brand">
             <SchoolCrest school={school} />
             <span>
-              <strong>{displayName}</strong>
+              <strong>{displayName}</strong>{" "}
               {year && (
                 <small>
                   {yearLabel} <bdi dir="ltr">{year}</bdi>
@@ -52,13 +52,15 @@ export const LandingFooter = memo(function LandingFooter({
           </Link>
         </div>
 
-        <h4 className="lp-ft-h">{footer.campusHeading}</h4>
-        <nav className="lp-ft-tabs" aria-label="Footer">
-          <a href="#day" className="t0">{footerLinks.day}</a>
-          <a href="#stages" className="t1">{footerLinks.stages}</a>
-          <a href="#features" className="t2">{footerLinks.features}</a>
-          <a href="#courtyard" className="t3">{noticeboardNav}</a>
-        </nav>
+        <div data-nosnippet>
+          <h4 className="lp-ft-h">{footer.campusHeading}</h4>
+          <nav className="lp-ft-tabs" aria-label="Footer">
+            <a href="#day" className="t0">{footerLinks.day}</a>{" "}
+            <a href="#stages" className="t1">{footerLinks.stages}</a>{" "}
+            <a href="#features" className="t2">{footerLinks.features}</a>{" "}
+            <a href="#courtyard" className="t3">{noticeboardNav}</a>
+          </nav>
+        </div>
 
         <ul className="lp-ft-notes">
           <li className="n0">
@@ -76,18 +78,24 @@ export const LandingFooter = memo(function LandingFooter({
             <Phone size={22} />
             <span className="lp-ft-contact">
               {phones.length > 0 ? (
-                phones.map((p) => (
-                  <a key={p} href={telHref(p)} dir="ltr">
-                    {p}
-                  </a>
+                phones.map((p, idx) => (
+                  <span key={p}>
+                    <a href={telHref(p)} dir="ltr">
+                      {p}
+                    </a>
+                    {idx < phones.length - 1 ? " " : ""}
+                  </span>
                 ))
               ) : !email ? (
                 <span dir="auto">{footer.contactLine}</span>
               ) : null}
               {email && (
-                <a href={`mailto:${email}`} dir="ltr">
-                  <Mail size={14} aria-hidden="true" /> {email}
-                </a>
+                <>
+                  {" "}
+                  <a href={`mailto:${email}`} dir="ltr">
+                    <Mail size={14} aria-hidden="true" /> {email}
+                  </a>
+                </>
               )}
             </span>
           </li>

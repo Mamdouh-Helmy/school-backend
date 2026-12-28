@@ -37,7 +37,7 @@ export const VoicesSection = memo(function VoicesSection({ voices }: { voices: L
                   {initial(v.name)}
                 </span>
                 <div>
-                  <b>{v.name}</b>
+                  <b>{v.name}</b>{" "}
                   <span>{v.role}</span>
                 </div>
               </figcaption>
